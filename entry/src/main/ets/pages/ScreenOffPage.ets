@@ -56,13 +56,12 @@ struct ScreenOffPage {
       }
       .width('100%')
       .flexGrow(1)
-      .justifyContent(FlexAlign.Center)
 
       Column({ space: 8 }) {
         Text(this.formattedDuration)
           .fontSize(24)
           .fontColor($r('app.color.text_primary'))
-          .fontWeight(FontWeight.Light)
+          .fontWeight(FontWeight.Lighter)
 
         Text($r('app.string.text_recording'))
           .fontSize(14)
@@ -78,8 +77,11 @@ struct ScreenOffPage {
     .onClick(() => {
       this.onTap();
     })
-    .onLongPress(() => {
-      this.onStop();
-    })
+    .gesture(
+      LongPressGesture({ repeat: false })
+        .onAction(() => {
+          this.onStop();
+        })
+    )
   }
 }

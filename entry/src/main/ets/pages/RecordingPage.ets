@@ -10,17 +10,26 @@ struct RecordingPage {
   @State duration: number = 0;
   @State formattedDuration: string = '00:00';
   @State isRecordingActive: boolean = false;
+  @State isPaused: boolean = false;
+  @State currentVolume: number = 0;
 
   aboutToAppear() {
+    // 设置时长更新回调
     AudioRecorderManager.setOnDurationUpdate((duration: number) => {
       this.duration = duration;
       this.updateDuration();
     });
+    
+    // 设置音量更新回调
+    AudioRecorderManager.setOnVolumeUpdate((volume: number) => {
+      this.currentVolume = volume;
+    });
+    
     this.startRecording();
   }
 
   aboutToDisappear() {
-    if (this.isRecordingActive) {
+    if (this.isRecordingActive && !this.isPaused) {
       AudioRecorderManager.pauseRecording();
     }
   }
@@ -35,9 +44,28 @@ struct RecordingPage {
     try {
       await AudioRecorderManager.startRecording();
       this.isRecordingActive = true;
+      this.isPaused = false;
     } catch (err) {
       console.error('Failed to start recording:', err);
       router.back();
+    }
+  }
+
+  async pauseRecording() {
+    try {
+      await AudioRecorderManager.pauseRecording();
+      this.isPaused = true;
+    } catch (err) {
+      console.error('Failed to pause recording:', err);
+    }
+  }
+
+  async resumeRecording() {
+    try {
+      await AudioRecorderManager.resumeRecording();
+      this.isPaused = false;
+    } catch (err) {
+      console.error('Failed to resume recording:', err);
     }
   }
 
@@ -55,10 +83,6 @@ struct RecordingPage {
     }
   }
 
-  goToScreenOff() {
-    router.pushUrl({ url: 'pages/ScreenOffPage' });
-  }
-
   async saveRecording(recording: Recording) {
     const list = await PreferencesManager.getRecordingList();
     list.unshift(recording);
@@ -67,71 +91,58 @@ struct RecordingPage {
 
   build() {
     Column({ space: 0 }) {
-      Row() {
-        Text($r('app.string.text_recording'))
-          .fontSize(18)
+      // 中间内容区域 - 声波和时间
+      Column({ space: 24 }) {
+        // 实时波形
+        AudioWaveform({ currentVolume: this.isPaused ? 0 : this.currentVolume })
+          .width('85%')
+
+        // 录音时长
+        Text(this.formattedDuration)
+          .fontSize(42)
           .fontColor($r('app.color.text_primary'))
-          .fontWeight(FontWeight.Medium)
-      }
-      .width('100%')
-      .height(80)
-      .justifyContent(FlexAlign.Center)
-      .padding({ top: 20 })
-
-      Column({ space: 32 }) {
-        Stack({ alignContent: Alignment.Center }) {
-          Circle({ width: 100, height: 100 })
-            .fill($r('app.color.primary_color'))
-            .opacity(0.2)
-
-          Image($r('app.media.ic_microphone'))
-            .width(40)
-            .height(40)
-            .fillColor($r('app.color.primary_color'))
-        }
-
-        AudioWaveform()
-          .width('80%')
+          .fontWeight(FontWeight.Lighter)
+          .opacity(this.isPaused ? 0.6 : 1)
       }
       .width('100%')
       .flexGrow(1)
       .justifyContent(FlexAlign.Center)
       .alignItems(HorizontalAlign.Center)
 
-      Column({ space: 16 }) {
-        Text(this.formattedDuration)
-          .fontSize(28)
-          .fontColor($r('app.color.text_primary'))
-          .fontWeight(FontWeight.Light)
+      // 底部按钮区域
+      Row({ space: 12 }) {
+        // 暂停/继续按钮
+        Button(this.isPaused ? '继续' : '暂停')
+          .width('40%')
+          .height(40)
+          .backgroundColor(this.isPaused ? $r('app.color.primary_color') : $r('app.color.button_background'))
+          .fontSize(13)
+          .fontColor(this.isPaused ? Color.White : $r('app.color.text_primary'))
+          .borderRadius(20)
+          .onClick(() => {
+            if (this.isPaused) {
+              this.resumeRecording();
+            } else {
+              this.pauseRecording();
+            }
+          })
 
-        Row({ space: 16 }) {
-          Button($r('app.string.text_stop_recording'))
-            .width('55%')
-            .height(44)
-            .backgroundColor($r('app.color.primary_color'))
-            .fontSize(14)
-            .fontColor(Color.White)
-            .borderRadius(22)
-            .onClick(() => {
-              this.stopRecording();
-            })
-
-          Button('息屏')
-            .width('35%')
-            .height(44)
-            .backgroundColor($r('app.color.button_background'))
-            .fontSize(14)
-            .fontColor($r('app.color.text_primary'))
-            .borderRadius(22)
-            .onClick(() => {
-              this.goToScreenOff();
-            })
-        }
+        // 停止按钮
+        Button($r('app.string.text_stop_recording'))
+          .width('40%')
+          .height(40)
+          .backgroundColor($r('app.color.primary_color'))
+          .fontSize(13)
+          .fontColor(Color.White)
+          .borderRadius(20)
+          .onClick(() => {
+            this.stopRecording();
+          })
       }
       .width('100%')
-      .height(120)
+      .height(60)
       .justifyContent(FlexAlign.Center)
-      .alignItems(HorizontalAlign.Center)
+      .alignItems(VerticalAlign.Center)
     }
     .width('100%')
     .height('100%')

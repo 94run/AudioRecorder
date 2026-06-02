@@ -1,7 +1,7 @@
 @Component
 export struct MicrophoneButton {
   @State isPressed: boolean = false;
-  onClick: () => void = () => {};
+  onButtonClick: () => void = () => {};
 
   build() {
     Column({ space: 8 }) {
@@ -21,7 +21,7 @@ export struct MicrophoneButton {
         this.isPressed = true;
         setTimeout(() => {
           this.isPressed = false;
-          this.onClick();
+          this.onButtonClick();
         }, 100);
       })
     }

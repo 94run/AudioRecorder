@@ -90,7 +90,7 @@ struct RecordingList {
           ListItem() {
             RecordingItem({
               recording: recording,
-              onClick: () => {
+              onItemClick: () => {
                 this.onRecordingClick(recording);
               }
             })

@@ -1,6 +1,20 @@
 {
   "app": {
-    "signingConfigs": [],
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\aflyf\\.ohos\\config\\default_AudioRecorder_SLNQXPgb3aC418t-Gvp7w_vslh1L-iMEwdrbp0sZ6j4=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001B7DF17B4B71F9B3624750C2A2FF8B74154E16CA6009ECDF45A30310D3F8184F60DD5D3B9EDA5D59",
+          "profile": "C:\\Users\\aflyf\\.ohos\\config\\default_AudioRecorder_SLNQXPgb3aC418t-Gvp7w_vslh1L-iMEwdrbp0sZ6j4=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\aflyf\\.ohos\\config\\default_AudioRecorder_SLNQXPgb3aC418t-Gvp7w_vslh1L-iMEwdrbp0sZ6j4=.p12",
+          "storePassword": "0000001B3B112E91FCB2605579D50037FB82E36CFB06E52B19399FCC822EBA4A14C152A4ABA30F0CBD0BA0"
+        }
+      }
+    ],
     "products": [
       {
         "name": "default",

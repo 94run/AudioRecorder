@@ -1,18 +1,21 @@
 import { router } from '@kit.ArkUI';
-import { abilityAccessCtrl } from '@kit.AbilityKit';
+import { abilityAccessCtrl, common, Permissions } from '@kit.AbilityKit';
 import { MicrophoneButton } from '../components/MicrophoneButton';
+import { RecordingListContent } from './RecordingListContent';
 
 @Entry
 @Component
 struct MainPage {
   @State currentTime: string = '';
+  @State currentSwiperIndex: number = 0;
   private timerInterval: number = -1;
+  private swiperController: SwiperController = new SwiperController();
 
   aboutToAppear() {
     this.updateTime();
     this.timerInterval = setInterval(() => {
       this.updateTime();
-    }, 1000) as unknown as number;
+    }, 1000);
   }
 
   aboutToDisappear() {
@@ -32,8 +35,8 @@ struct MainPage {
   async checkMicrophonePermission(): Promise<boolean> {
     try {
       const atManager = abilityAccessCtrl.createAtManager();
-      const context = getContext();
-      const tokenId = context.area;
+      const context = getContext() as common.UIAbilityContext;
+      const tokenId = context.applicationInfo.accessTokenId;
       const result = await atManager.checkAccessToken(tokenId, 'ohos.permission.MICROPHONE');
       return result === abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED;
     } catch (err) {
@@ -45,8 +48,8 @@ struct MainPage {
   async requestMicrophonePermission(): Promise<boolean> {
     try {
       const atManager = abilityAccessCtrl.createAtManager();
-      const context = getContext();
-      const permissions: Array<string> = ['ohos.permission.MICROPHONE'];
+      const context = getContext() as common.UIAbilityContext;
+      const permissions: Array<Permissions> = ['ohos.permission.MICROPHONE'];
       const result = await atManager.requestPermissionsFromUser(context, permissions);
       return result.authResults[0] === abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED;
     } catch (err) {
@@ -67,60 +70,71 @@ struct MainPage {
     router.pushUrl({ url: 'pages/RecordingPage' });
   }
 
-  onShowList() {
-    router.pushUrl({ url: 'pages/RecordingList' });
-  }
-
   build() {
     Column({ space: 0 }) {
-      Row() {
-        Text(this.currentTime)
-          .fontSize(24)
-          .fontColor($r('app.color.text_primary'))
-          .fontWeight(FontWeight.Light)
-      }
-      .width('100%')
-      .height(80)
-      .justifyContent(FlexAlign.Center)
-      .padding({ top: 20 })
-
-      Column({ space: 16 }) {
-        Text($r('app.string.title_recording'))
-          .fontSize(20)
-          .fontColor($r('app.color.text_primary'))
-          .fontWeight(FontWeight.Medium)
-
-        MicrophoneButton({
-          onClick: () => {
-            this.onStartRecording();
+      Swiper(this.swiperController) {
+        // 第一页：录音主界面
+        Column({ space: 0 }) {
+          Row() {
+            Text(this.currentTime)
+              .fontSize(24)
+              .fontColor($r('app.color.text_primary'))
+              .fontWeight(FontWeight.Lighter)
           }
-        })
+          .width('100%')
+          .height(80)
+          .justifyContent(FlexAlign.Center)
+          .padding({ top: 20 })
 
-        Text($r('app.string.text_start_recording'))
-          .fontSize(14)
-          .fontColor($r('app.color.text_secondary'))
-      }
-      .width('100%')
-      .flexGrow(1)
-      .justifyContent(FlexAlign.Center)
-      .alignItems(HorizontalAlign.Center)
+          Column({ space: 16 }) {
+            Text($r('app.string.title_recording'))
+              .fontSize(20)
+              .fontColor($r('app.color.text_primary'))
+              .fontWeight(FontWeight.Medium)
 
-      Row() {
-        Image($r('app.media.ic_arrow_right'))
-          .width(24)
-          .height(24)
-          .fillColor($r('app.color.text_secondary'))
-          .onClick(() => {
-            this.onShowList();
-          })
+            MicrophoneButton({
+              onButtonClick: () => {
+                this.onStartRecording();
+              }
+            })
+
+            Text($r('app.string.text_start_recording'))
+              .fontSize(14)
+              .fontColor($r('app.color.text_secondary'))
+          }
+          .width('100%')
+          .flexGrow(1)
+          .justifyContent(FlexAlign.Center)
+          .alignItems(HorizontalAlign.Center)
+
+          Row() {
+            Image($r('app.media.ic_arrow_right'))
+              .width(24)
+              .height(24)
+              .fillColor($r('app.color.text_secondary'))
+          }
+          .width('100%')
+          .height(60)
+          .justifyContent(FlexAlign.End)
+          .padding({ right: 20 })
+        }
+        .width('100%')
+        .height('100%')
+        .backgroundColor($r('app.color.background'))
+
+        // 第二页：录音列表
+        RecordingListContent()
       }
-      .width('100%')
-      .height(60)
-      .justifyContent(FlexAlign.End)
-      .padding({ right: 20 })
+      .index(this.currentSwiperIndex)
+      .indicator(false)
+      .loop(false)
+      .duration(300)
+      .curve(Curve.EaseOut)
+      .onChange((index: number) => {
+        this.currentSwiperIndex = index;
+      })
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.background'))
   }
 }

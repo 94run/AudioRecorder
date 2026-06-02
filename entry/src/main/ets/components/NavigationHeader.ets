@@ -1,6 +1,6 @@
 @Component
 export struct NavigationHeader {
-  title: string = '';
+  title: ResourceStr = '';
   showBack: boolean = true;
   onBack: () => void = () => {};
 

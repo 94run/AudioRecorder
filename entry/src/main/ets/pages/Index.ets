@@ -1,17 +1,19 @@
 import { router } from '@kit.ArkUI';
+import { common } from '@kit.AbilityKit';
 import { PreferencesManager } from '../utils/PreferencesManager';
 
 @Entry
 @Component
 struct Index {
   @State isLoading: boolean = true;
+  private context: common.UIAbilityContext = getContext(this) as common.UIAbilityContext;
 
   aboutToAppear() {
     this.initializeApp();
   }
 
   async initializeApp() {
-    await PreferencesManager.init();
+    await PreferencesManager.init(this.context);
     router.replaceUrl({ url: 'pages/MainPage' });
   }
 

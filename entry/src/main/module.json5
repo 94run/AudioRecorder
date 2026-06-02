@@ -5,6 +5,8 @@
     "description": "$string:module_desc",
     "mainElement": "EntryAbility",
     "deviceTypes": [
+      "phone",
+      "tablet",
       "wearable"
     ],
     "deliveryWithInstall": true,
@@ -51,7 +53,7 @@
         "name": "ohos.permission.MICROPHONE",
         "reason": "$string:permission_microphone",
         "usedScene": {
-          "ability": [
+          "abilities": [
             "EntryAbility"
           ],
           "when": "inuse"

@@ -38,7 +38,7 @@ export class CloudManager {
   static async uploadRecording(recording: Recording): Promise<boolean> {
     try {
       hilog.info(DOMAIN, 'CloudManager', 'Uploading recording: %{public}s', recording.id);
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      await new Promise<void>(resolve => setTimeout(resolve, 2000));
       return true;
     } catch (err) {
       hilog.error(DOMAIN, 'CloudManager', 'Failed to upload recording: %{public}s', JSON.stringify(err));

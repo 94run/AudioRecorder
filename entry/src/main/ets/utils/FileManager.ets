@@ -1,4 +1,5 @@
-import { fs } from '@kit.ArkUI';
+import { fileIo as fs } from '@kit.CoreFileKit';
+import { common } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import type { Recording } from '../data/models';
 
@@ -8,8 +9,8 @@ const RECORDING_DIR = 'audio_recorder';
 export class FileManager {
   static async getRecordingDirectory(): Promise<string> {
     try {
-      const context = getContext();
-      const filesDir = await context.getFilesDir();
+      const context = getContext() as common.UIAbilityContext;
+      const filesDir = context.filesDir;
       const recordingDir = `${filesDir}/${RECORDING_DIR}`;
       const exists = await fs.access(recordingDir);
       if (!exists) {
@@ -18,23 +19,32 @@ export class FileManager {
       return recordingDir;
     } catch (err) {
       hilog.error(DOMAIN, 'FileManager', 'Failed to get recording directory: %{public}s', JSON.stringify(err));
-      throw err;
+      throw new Error('Failed to get recording directory: ' + JSON.stringify(err));
     }
   }
 
-  static async createRecordingFile(): Promise<string> {
+  static async createRecordingFile(extension: string = 'm4a'): Promise<string> {
     try {
-      const dir = await this.getRecordingDirectory();
+      const dir = await FileManager.getRecordingDirectory();
       const timestamp = Date.now();
-      const fileName = `recording_${timestamp}.m4a`;
+      const fileName = `recording_${timestamp}.${extension}`;
       const filePath = `${dir}/${fileName}`;
       const file = await fs.open(filePath, fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE);
-      await file.close();
+      await fs.close(file.fd);
       return filePath;
     } catch (err) {
       hilog.error(DOMAIN, 'FileManager', 'Failed to create recording file: %{public}s', JSON.stringify(err));
-      throw err;
+      throw new Error('Failed to create recording file: ' + JSON.stringify(err));
     }
+  }
+
+  static async openFileFd(filePath: string): Promise<number> {
+    const file = await fs.open(filePath, fs.OpenMode.READ_WRITE);
+    return file.fd;
+  }
+
+  static async closeFileFd(fd: number): Promise<void> {
+    await fs.close(fd);
   }
 
   static async getFileSize(filePath: string): Promise<number> {
@@ -52,7 +62,7 @@ export class FileManager {
       await fs.unlink(filePath);
     } catch (err) {
       hilog.error(DOMAIN, 'FileManager', 'Failed to delete file: %{public}s', JSON.stringify(err));
-      throw err;
+      throw new Error('Failed to create recording file: ' + JSON.stringify(err));
     }
   }
 
@@ -84,19 +94,20 @@ export class FileManager {
 
   static async scanRecordings(): Promise<Recording[]> {
     try {
-      const dir = await this.getRecordingDirectory();
-      const files = await fs.listDir(dir);
+      const dir = await FileManager.getRecordingDirectory();
+      const files = await fs.listFile(dir);
       const recordings: Recording[] = [];
 
-      for (const file of files) {
-        if (file.name.endsWith('.m4a')) {
-          const filePath = `${dir}/${file.name}`;
-          const size = await this.getFileSize(filePath);
-          const createdAt = file.modificationTime || new Date().toISOString();
+      for (const fileName of files) {
+        if (fileName.endsWith('.m4a') || fileName.endsWith('.wav')) {
+          const filePath = `${dir}/${fileName}`;
+          const size = await FileManager.getFileSize(filePath);
+          const createdAt = new Date().toISOString();
+          const ext = fileName.endsWith('.wav') ? '.wav' : '.m4a';
           
           recordings.push({
-            id: this.generateId(),
-            name: file.name.replace('.m4a', ''),
+            id: FileManager.generateId(),
+            name: fileName.replace(ext, ''),
             duration: 0,
             filePath,
             createdAt,

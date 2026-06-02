@@ -3,8 +3,8 @@ import { FileManager } from '../utils/FileManager';
 
 @Component
 export struct RecordingItem {
-  recording: Recording;
-  onClick: () => void = () => {};
+  recording: Recording = { id: '', name: '', duration: 0, filePath: '', createdAt: '', uploaded: false, size: 0 };
+  onItemClick: () => void = () => {};
 
   build() {
     Row({ space: 12 }) {
@@ -49,7 +49,7 @@ export struct RecordingItem {
     .padding({ left: 16, right: 16 })
     .backgroundColor($r('app.color.background'))
     .onClick(() => {
-      this.onClick();
+      this.onItemClick();
     })
   }
 }

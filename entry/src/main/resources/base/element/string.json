@@ -2,15 +2,95 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "module description"
+      "value": "录音机应用"
     },
     {
       "name": "EntryAbility_desc",
-      "value": "description"
+      "value": "录音机"
     },
     {
       "name": "EntryAbility_label",
-      "value": "label"
+      "value": "录音机"
+    },
+    {
+      "name": "permission_microphone",
+      "value": "需要麦克风权限进行录音"
+    },
+    {
+      "name": "permission_write_media",
+      "value": "需要存储权限保存录音文件"
+    },
+    {
+      "name": "permission_read_media",
+      "value": "需要读取权限访问录音文件"
+    },
+    {
+      "name": "title_recording",
+      "value": "录音"
+    },
+    {
+      "name": "title_recording_list",
+      "value": "录音列表"
+    },
+    {
+      "name": "title_cloud_login",
+      "value": "华为云账号"
+    },
+    {
+      "name": "title_recording_detail",
+      "value": "录音详情"
+    },
+    {
+      "name": "text_start_recording",
+      "value": "点击开始录音"
+    },
+    {
+      "name": "text_recording",
+      "value": "录音中"
+    },
+    {
+      "name": "text_stop_recording",
+      "value": "结束录音"
+    },
+    {
+      "name": "text_login_huawei",
+      "value": "登录华为云"
+    },
+    {
+      "name": "text_login",
+      "value": "登录"
+    },
+    {
+      "name": "text_not_logged_in",
+      "value": "未登录"
+    },
+    {
+      "name": "text_upload",
+      "value": "上传"
+    },
+    {
+      "name": "text_delete",
+      "value": "删除"
+    },
+    {
+      "name": "text_play",
+      "value": "播放"
+    },
+    {
+      "name": "text_upload_to_cloud",
+      "value": "上传到云空间"
+    },
+    {
+      "name": "text_delete_recording",
+      "value": "删除此录音"
+    },
+    {
+      "name": "text_play_recording",
+      "value": "听取录音"
+    },
+    {
+      "name": "text_login_desc",
+      "value": "登录后可上传至华为云空间，多设备同步与管理。"
     }
   ]
 }

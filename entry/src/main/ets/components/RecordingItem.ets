@@ -1,10 +1,12 @@
 import type { Recording } from '../data/models';
 import { FileManager } from '../utils/FileManager';
+import { DeviceUtils } from '../utils/DeviceUtils';
 
 @Component
 export struct RecordingItem {
   recording: Recording = { id: '', name: '', duration: 0, filePath: '', createdAt: '', uploaded: false, size: 0 };
   onItemClick: () => void = () => {};
+  @State isPressed: boolean = false;
 
   build() {
     Row({ space: 12 }) {
@@ -38,16 +40,19 @@ export struct RecordingItem {
         }
       }
       .flexGrow(1)
-
-      Image($r('app.media.ic_arrow_right'))
-        .width(20)
-        .height(20)
-        .fillColor($r('app.color.text_secondary'))
     }
     .width('100%')
-    .height(72)
+    .height(DeviceUtils.shouldUseArcList() ? '100%' : 72)
     .padding({ left: 16, right: 16 })
-    .backgroundColor($r('app.color.background'))
+    .borderRadius(DeviceUtils.shouldUseArcList() ? 65 : 0)
+    .backgroundColor(this.isPressed ? $r('app.color.button_background') : 'transparent')
+    .onTouch((event) => {
+      if (event.type === TouchType.Down) {
+        this.isPressed = true;
+      } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
+        this.isPressed = false;
+      }
+    })
     .onClick(() => {
       this.onItemClick();
     })

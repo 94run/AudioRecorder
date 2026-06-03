@@ -214,44 +214,14 @@ export struct RecordingListContent {
 
   build() {
     Column({ space: 0 }) {
-      Column({ space: 8 }) {
-        Row({ space: 12 }) {
-          Image($r('app.media.ic_cloud'))
-            .width(32)
-            .height(32)
-            .fillColor($r('app.color.cloud_blue'))
-
-          Column({ space: 2 }) {
-            Text(this.userState.loggedIn ? this.userState.accountName : $r('app.string.text_not_logged_in'))
-              .fontSize(16)
-              .fontColor($r('app.color.text_primary'))
-              .fontWeight(FontWeight.Medium)
-
-            Text($r('app.string.text_login_huawei'))
-              .fontSize(12)
-              .fontColor($r('app.color.text_secondary'))
-          }
-          .flexGrow(1)
-
-          Image($r('app.media.ic_arrow_right'))
-            .width(20)
-            .height(20)
-            .fillColor($r('app.color.text_secondary'))
-        }
-        .width('100%')
-        .height(64)
-        .padding({ left: 16, right: 16 })
-        .backgroundColor($r('app.color.button_background'))
-        .onClick(() => {
-          this.onCloudClick();
-        })
-      }
-      .width('100%')
-      .padding({ left: 16, right: 16, top: 16 })
-
       // 根据设备类型选择列表组件：手表使用 ArcList，手机/平板使用 List
       if (DeviceUtils.shouldUseArcList()) {
         ArcList() {
+          // 云账号区域暂时隐藏
+          // ArcListItem() {
+          //   ...
+          // }
+
           ForEach(this.recordingList, (recording: Recording) => {
             ArcListItem() {
               RecordingItem({
@@ -262,7 +232,7 @@ export struct RecordingListContent {
               })
             }
             .borderRadius(65)
-            .width('410px')
+            .width('90%')
             .height('130px')
             .backgroundColor($r('app.color.button_background'))
           }, (recording: Recording) => recording.id)
@@ -279,16 +249,21 @@ export struct RecordingListContent {
               .justifyContent(FlexAlign.Center)
             }
             .borderRadius(65)
-            .width('410px')
+            .width('90%')
             .height('100px')
             .backgroundColor($r('app.color.button_background'))
           }
         }
+        .space(LengthMetrics.px(10))
         .width('100%')
-        .flexGrow(1)
-        .padding({ left: 8, right: 8 })
+        .layoutWeight(1)
       } else {
         List({ space: 8 }) {
+          // 云账号区域暂时隐藏
+          // ListItem() {
+          //   ...
+          // }
+
           ForEach(this.recordingList, (recording: Recording) => {
             ListItem() {
               RecordingItem({
@@ -314,7 +289,7 @@ export struct RecordingListContent {
           }
         }
         .width('100%')
-        .flexGrow(1)
+        .layoutWeight(1)
         .padding({ left: 8, right: 8 })
       }
     }

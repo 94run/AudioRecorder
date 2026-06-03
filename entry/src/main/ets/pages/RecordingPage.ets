@@ -2,6 +2,7 @@ import { router } from '@kit.ArkUI';
 import { AudioWaveform } from '../components/AudioWaveform';
 import { AudioRecorderManager } from '../utils/AudioRecorderManager';
 import { PreferencesManager } from '../utils/PreferencesManager';
+import { DeviceUtils } from '../utils/DeviceUtils';
 import type { Recording } from '../data/models';
 
 @Entry
@@ -27,7 +28,9 @@ struct RecordingPage {
       this.currentVolume = volume;
     });
     
-    this.startRecording();
+    // 录音已经在 MainPage 开始，这里只需要标记状态
+    this.isRecordingActive = true;
+    this.isPaused = false;
   }
 
   aboutToDisappear() {
@@ -40,17 +43,6 @@ struct RecordingPage {
     const mins = Math.floor(this.duration / 60);
     const secs = this.duration % 60;
     this.formattedDuration = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  }
-
-  async startRecording() {
-    try {
-      await AudioRecorderManager.startRecording();
-      this.isRecordingActive = true;
-      this.isPaused = false;
-    } catch (err) {
-      console.error('Failed to start recording:', err);
-      router.back();
-    }
   }
 
   async pauseRecording() {
@@ -104,64 +96,78 @@ struct RecordingPage {
   }
 
   build() {
-    Column({ space: 0 }) {
-      // 中间内容区域 - 声波和时间
-      Column({ space: 24 }) {
-        // 实时波形
-        AudioWaveform({ currentVolume: this.isPaused ? 0 : this.currentVolume })
-          .width('85%')
+    Stack() {
+      // 底层背景
+      Column()
+        .width('100%')
+        .height('100%')
+        .backgroundColor($r('app.color.background'))
 
-        // 录音时长
-        Text(this.formattedDuration)
-          .fontSize(42)
-          .fontColor($r('app.color.text_primary'))
-          .fontWeight(FontWeight.Lighter)
-          .opacity(this.isPaused ? 0.6 : 1)
+      // 主内容区域
+      Column({ space: 0 }) {
+        // 中间内容区域 - 声波和时间
+        Column({ space: 20 }) {
+          // 实时波形
+          AudioWaveform({ currentVolume: this.isPaused ? 0 : this.currentVolume })
+            .width('85%')
+
+          // 录音时长
+          Text(this.formattedDuration)
+            .fontSize(DeviceUtils.shouldUseArcList() ? 36 : 42)
+            .fontColor($r('app.color.text_primary'))
+            .fontWeight(FontWeight.Lighter)
+            .opacity(this.isPaused ? 0.6 : 1)
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
+        .alignItems(HorizontalAlign.Center)
+
+        // 底部按钮区域
+        Row({ space: 12 }) {
+          // 暂停/继续按钮
+          Button(this.isPaused ? '继续' : '暂停')
+            .width('40%')
+            .height(DeviceUtils.shouldUseArcList() ? 36 : 40)
+            .backgroundColor(this.isPaused ? $r('app.color.primary_color') : $r('app.color.button_background'))
+            .fontSize(13)
+            .fontColor(this.isPaused ? Color.White : $r('app.color.text_primary'))
+            .borderRadius(18)
+            .onClick(() => {
+              if (this.isPaused) {
+                this.resumeRecording();
+              } else {
+                this.pauseRecording();
+              }
+            })
+
+          // 停止按钮
+          Button($r('app.string.text_stop_recording'))
+            .width('40%')
+            .height(DeviceUtils.shouldUseArcList() ? 36 : 40)
+            .backgroundColor($r('app.color.primary_color'))
+            .fontSize(13)
+            .fontColor(Color.White)
+            .borderRadius(18)
+            .onClick(() => {
+              this.stopRecording();
+            })
+        }
+        .width('100%')
+        .height(DeviceUtils.shouldUseArcList() ? 50 : 60)
+        .justifyContent(FlexAlign.Center)
+        .alignItems(VerticalAlign.Center)
+        .margin({ bottom: DeviceUtils.shouldUseArcList() ? 10 : 0 })
       }
       .width('100%')
-      .flexGrow(1)
-      .justifyContent(FlexAlign.Center)
-      .alignItems(HorizontalAlign.Center)
-
-      // 底部按钮区域
-      Row({ space: 12 }) {
-        // 暂停/继续按钮
-        Button(this.isPaused ? '继续' : '暂停')
-          .width('40%')
-          .height(40)
-          .backgroundColor(this.isPaused ? $r('app.color.primary_color') : $r('app.color.button_background'))
-          .fontSize(13)
-          .fontColor(this.isPaused ? Color.White : $r('app.color.text_primary'))
-          .borderRadius(20)
-          .onClick(() => {
-            if (this.isPaused) {
-              this.resumeRecording();
-            } else {
-              this.pauseRecording();
-            }
-          })
-
-        // 停止按钮
-        Button($r('app.string.text_stop_recording'))
-          .width('40%')
-          .height(40)
-          .backgroundColor($r('app.color.primary_color'))
-          .fontSize(13)
-          .fontColor(Color.White)
-          .borderRadius(20)
-          .onClick(() => {
-            this.stopRecording();
-          })
-      }
-      .width('100%')
-      .height(60)
-      .justifyContent(FlexAlign.Center)
-      .alignItems(VerticalAlign.Center)
-      .padding({ bottom: 16 })
+      .height('100%')
+      .padding({
+        top: this.getUIContext().px2vp(this.topRectHeight),
+        bottom: this.getUIContext().px2vp(this.bottomRectHeight)
+      })
     }
     .width('100%')
     .height('100%')
-    .padding({ top: this.getUIContext().px2vp(this.topRectHeight), bottom: this.getUIContext().px2vp(this.bottomRectHeight) + 16 })
     .backgroundColor($r('app.color.background'))
   }
 }

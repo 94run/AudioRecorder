@@ -53,7 +53,14 @@ struct MainPage {
         return;
       }
     }
-    router.pushUrl({ url: 'pages/RecordingPage' });
+
+    try {
+      await AudioRecorderManager.startRecording();
+      // 跳转到录音页面
+      router.pushUrl({ url: 'pages/RecordingPage' });
+    } catch (err) {
+      console.error('Failed to start recording:', err);
+    }
   }
 
   build() {

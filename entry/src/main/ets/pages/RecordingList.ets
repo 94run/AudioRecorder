@@ -1,4 +1,4 @@
-import { router, ArcList, ArcListItem, ArcListAttribute, ArcListItemAttribute, LengthMetrics } from '@kit.ArkUI';
+import { router, ArcList, ArcListItem, ComponentContent, LengthMetrics, UIContext } from '@kit.ArkUI';
 import { NavigationHeader } from '../components/NavigationHeader';
 import { RecordingItem } from '../components/RecordingItem';
 import { PreferencesManager } from '../utils/PreferencesManager';
@@ -106,6 +106,21 @@ struct RecordingActionDialog {
   }
 }
 
+// 录音列表
+@Builder
+function arcListHeaderBuilder() {
+  Column() {
+    Text($r('app.string.title_recording_list'))
+      .fontColor($r('app.color.text_primary'))
+      .fontSize(18)
+      .fontWeight(FontWeight.Medium)
+  }
+  .width('100%')
+  .height(50)
+  .justifyContent(FlexAlign.Center)
+  .alignItems(HorizontalAlign.Center)
+}
+
 @Entry
 @Component
 struct RecordingList {
@@ -114,6 +129,11 @@ struct RecordingList {
   @StorageProp('topRectHeight') topRectHeight: number = 0;
   @StorageProp('bottomRectHeight') bottomRectHeight: number = 0;
   @State recordingActionsDialog: CustomDialogController | null = null;
+  private context: UIContext = this.getUIContext();
+
+
+
+  private arcListHeader: ComponentContent<Object> = new ComponentContent(this.context, wrapBuilder(arcListHeaderBuilder));
 
   aboutToAppear() {
     this.loadRecordings();
@@ -238,6 +258,7 @@ struct RecordingList {
         .backgroundColor($r('app.color.play_green'))
         .fontColor(Color.White)
         .fontSize(14)
+        .borderRadius(0)
         .onClick(() => {
           this.onRecordingClick(recording);
         })
@@ -248,6 +269,7 @@ struct RecordingList {
         .backgroundColor($r('app.color.delete_red'))
         .fontColor(Color.White)
         .fontSize(14)
+        .borderRadius(0)
         .onClick(() => {
           this.deleteRecording(recording);
         })
@@ -256,52 +278,26 @@ struct RecordingList {
 
   build() {
     Column({ space: 0 }) {
-      NavigationHeader({
-        title: $r('app.string.title_recording_list'),
-        showBack: true,
-        onBack: () => {
-          this.onBack();
-        }
-      })
-
-      Column({ space: 8 }) {
-        Row({ space: 12 }) {
-          Image($r('app.media.ic_cloud'))
-            .width(32)
-            .height(32)
-            .fillColor($r('app.color.cloud_blue'))
-
-          Column({ space: 2 }) {
-            Text(this.userState.loggedIn ? this.userState.accountName : $r('app.string.text_not_logged_in'))
-              .fontSize(16)
-              .fontColor($r('app.color.text_primary'))
-              .fontWeight(FontWeight.Medium)
-
-            Text($r('app.string.text_login_huawei'))
-              .fontSize(12)
-              .fontColor($r('app.color.text_secondary'))
+      // 固定标题区域（手机/平板显示，手表隐藏）
+      if (!DeviceUtils.shouldUseArcList()) {
+        NavigationHeader({
+          title: $r('app.string.title_recording_list'),
+          showBack: true,
+          onBack: () => {
+            this.onBack();
           }
-          .flexGrow(1)
-
-          Image($r('app.media.ic_arrow_right'))
-            .width(20)
-            .height(20)
-            .fillColor($r('app.color.text_secondary'))
-        }
-        .width('100%')
-        .height(64)
-        .padding({ left: 16, right: 16 })
-        .backgroundColor($r('app.color.button_background'))
-        .onClick(() => {
-          this.onCloudClick();
         })
       }
-      .width('100%')
-      .padding({ left: 16, right: 16, top: 16 })
 
+      // 可滚动区域（录音列表）
       // 根据设备类型选择列表组件：手表使用 ArcList，手机/平板使用 List
       if (DeviceUtils.shouldUseArcList()) {
-        ArcList() {
+        ArcList({ header: this.arcListHeader }) {
+          // 云账号区域暂时隐藏
+          // ArcListItem() {
+          //   ...
+          // }
+
           ForEach(this.recordingList, (recording: Recording) => {
             ArcListItem() {
               RecordingItem({
@@ -312,7 +308,7 @@ struct RecordingList {
               })
             }
             .borderRadius(65)
-            .width('410px')
+            .width('90%')
             .height('130px')
             .backgroundColor($r('app.color.button_background'))
             .swipeAction({
@@ -336,16 +332,21 @@ struct RecordingList {
               .justifyContent(FlexAlign.Center)
             }
             .borderRadius(65)
-            .width('410px')
+            .width('90%')
             .height('100px')
             .backgroundColor($r('app.color.button_background'))
           }
         }
+        .space(LengthMetrics.px(10))
         .width('100%')
-        .flexGrow(1)
-        .padding({ left: 8, right: 8 })
+        .layoutWeight(1)
       } else {
         List({ space: 8 }) {
+          // 云账号区域暂时隐藏
+          // ListItem() {
+          //   ...
+          // }
+
           ForEach(this.recordingList, (recording: Recording) => {
             ListItem() {
               RecordingItem({
@@ -378,7 +379,7 @@ struct RecordingList {
           }
         }
         .width('100%')
-        .flexGrow(1)
+        .layoutWeight(1)
         .padding({ left: 8, right: 8 })
       }
     }

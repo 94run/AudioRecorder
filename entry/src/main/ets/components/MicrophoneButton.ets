@@ -2,6 +2,7 @@
 export struct MicrophoneButton {
   @State isPressed: boolean = false;
   onButtonClick: () => void = () => {};
+  onLongPress: () => void = () => {};
 
   build() {
     Column({ space: 8 }) {
@@ -17,6 +18,15 @@ export struct MicrophoneButton {
           .height(50)
           .fillColor(Color.White)
       }
+      .gesture(
+        LongPressGesture({ repeat: false })
+          .onAction(() => {
+            this.onLongPress();
+          })
+          .onActionEnd(() => {
+            // 长按结束
+          })
+      )
       .onClick(() => {
         this.isPressed = true;
         setTimeout(() => {

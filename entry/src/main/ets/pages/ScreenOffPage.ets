@@ -8,6 +8,8 @@ import type { Recording } from '../data/models';
 struct ScreenOffPage {
   @State duration: number = 0;
   @State formattedDuration: string = '00:00';
+  @StorageProp('topRectHeight') topRectHeight: number = 0;
+  @StorageProp('bottomRectHeight') bottomRectHeight: number = 0;
 
   aboutToAppear() {
     this.duration = AudioRecorderManager.getDuration();
@@ -73,6 +75,7 @@ struct ScreenOffPage {
     }
     .width('100%')
     .height('100%')
+    .padding({ top: this.getUIContext().px2vp(this.topRectHeight), bottom: this.getUIContext().px2vp(this.bottomRectHeight) })
     .backgroundColor('#0A0A0A')
     .onClick(() => {
       this.onTap();

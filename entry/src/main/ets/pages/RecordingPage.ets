@@ -12,6 +12,8 @@ struct RecordingPage {
   @State isRecordingActive: boolean = false;
   @State isPaused: boolean = false;
   @State currentVolume: number = 0;
+  @StorageProp('topRectHeight') topRectHeight: number = 0;
+  @StorageProp('bottomRectHeight') bottomRectHeight: number = 0;
 
   aboutToAppear() {
     // 设置时长更新回调
@@ -87,7 +89,8 @@ struct RecordingPage {
       if (recording) {
         await this.saveRecording(recording);
       }
-      router.pushUrl({ url: 'pages/RecordingList' });
+      // 使用 replaceUrl 替换当前页面，这样从列表返回时会回到首页而不是录音页面
+      router.replaceUrl({ url: 'pages/RecordingList' });
     } catch (err) {
       console.error('Failed to stop recording:', err);
       router.back();
@@ -154,9 +157,11 @@ struct RecordingPage {
       .height(60)
       .justifyContent(FlexAlign.Center)
       .alignItems(VerticalAlign.Center)
+      .padding({ bottom: 16 })
     }
     .width('100%')
     .height('100%')
+    .padding({ top: this.getUIContext().px2vp(this.topRectHeight), bottom: this.getUIContext().px2vp(this.bottomRectHeight) + 16 })
     .backgroundColor($r('app.color.background'))
   }
 }

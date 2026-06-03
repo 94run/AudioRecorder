@@ -1,6 +1,7 @@
 import { AbilityConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
+import { WindowManager } from '../utils/WindowManager';
 
 const DOMAIN = 0x0000;
 
@@ -16,9 +17,13 @@ export default class EntryAbility extends UIAbility {
   onWindowStageCreate(windowStage: window.WindowStage): void {
     hilog.info(DOMAIN, 'AudioRecorder', '%{public}s', 'Ability onWindowStageCreate');
 
+    // 获取主窗口并设置沉浸式状态栏
+    const mainWindow = windowStage.getMainWindowSync();
+    WindowManager.setMainWindow(mainWindow);
+
     windowStage.loadContent('pages/Index', (err) => {
       if (err.code) {
-        hilog.error(DOMAIN, 'AudioRecorder', 'Failed to load the content. Cause: %{public}s', JSON.stringify(err));
+        hilog.error(DOMAIN, 'AudioRecorder', 'Failed to load content: %{public}s', JSON.stringify(err));
         return;
       }
       hilog.info(DOMAIN, 'AudioRecorder', 'Succeeded in loading the content.');
@@ -31,6 +36,8 @@ export default class EntryAbility extends UIAbility {
 
   onForeground(): void {
     hilog.info(DOMAIN, 'AudioRecorder', '%{public}s', 'Ability onForeground');
+    // 应用回到前台时，确保沉浸式模式生效
+    WindowManager.ensureImmersiveMode();
   }
 
   onBackground(): void {

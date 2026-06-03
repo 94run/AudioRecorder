@@ -6,6 +6,8 @@ import { CloudManager } from '../utils/CloudManager';
 @Component
 struct CloudLogin {
   @State isLoggingIn: boolean = false;
+  @StorageProp('topRectHeight') topRectHeight: number = 0;
+  @StorageProp('bottomRectHeight') bottomRectHeight: number = 0;
 
   onBack() {
     router.back();
@@ -74,6 +76,7 @@ struct CloudLogin {
     }
     .width('100%')
     .height('100%')
+    .padding({ top: this.getUIContext().px2vp(this.topRectHeight), bottom: this.getUIContext().px2vp(this.bottomRectHeight) })
     .backgroundColor($r('app.color.background'))
   }
 }

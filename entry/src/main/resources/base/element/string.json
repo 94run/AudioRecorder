@@ -91,6 +91,30 @@
     {
       "name": "text_login_desc",
       "value": "登录后可上传至华为云空间，多设备同步与管理。"
+    },
+    {
+      "name": "text_save_local",
+      "value": "保存到本地"
+    },
+    {
+      "name": "text_save",
+      "value": "保存"
+    },
+    {
+      "name": "text_save_success",
+      "value": "已保存"
+    },
+    {
+      "name": "text_save_failed",
+      "value": "保存失败"
+    },
+    {
+      "name": "text_listen",
+      "value": "收听"
+    },
+    {
+      "name": "permission_background_running",
+      "value": "需要后台运行权限以支持后台录音"
     }
   ]
 }

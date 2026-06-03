@@ -26,11 +26,11 @@ export class AudioRecorderManager {
     return AudioRecorderManager.duration;
   }
 
-  static setOnDurationUpdate(callback: (duration: number) => void): void {
+  static setOnDurationUpdate(callback: ((duration: number) => void) | null): void {
     AudioRecorderManager.onDurationUpdate = callback;
   }
 
-  static setOnVolumeUpdate(callback: (volume: number) => void): void {
+  static setOnVolumeUpdate(callback: ((volume: number) => void) | null): void {
     AudioRecorderManager.onVolumeUpdate = callback;
   }
 

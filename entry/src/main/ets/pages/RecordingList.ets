@@ -3,6 +3,7 @@ import { NavigationHeader } from '../components/NavigationHeader';
 import { RecordingItem } from '../components/RecordingItem';
 import { PreferencesManager } from '../utils/PreferencesManager';
 import { CloudManager } from '../utils/CloudManager';
+import { FileManager } from '../utils/FileManager';
 import type { Recording, UserState } from '../data/models';
 
 @Entry
@@ -38,6 +39,47 @@ struct RecordingList {
     router.pushUrl({
       url: `pages/RecordingDetail?id=${recording.id}`
     });
+  }
+
+  async deleteRecording(recording: Recording) {
+    try {
+      // 从列表中删除
+      const index = this.recordingList.findIndex(item => item.id === recording.id);
+      if (index !== -1) {
+        this.recordingList.splice(index, 1);
+        await PreferencesManager.saveRecordingList(this.recordingList);
+      }
+      
+      // 删除文件
+      await FileManager.deleteFile(recording.filePath);
+    } catch (err) {
+      console.error('Failed to delete recording:', err);
+    }
+  }
+
+  @Builder
+  swipeActionEnd(recording: Recording) {
+    Row() {
+      Button('收听')
+        .width(80)
+        .height('100%')
+        .backgroundColor($r('app.color.primary_color'))
+        .fontColor(Color.White)
+        .fontSize(14)
+        .onClick(() => {
+          this.onRecordingClick(recording);
+        })
+      
+      Button('删除')
+        .width(80)
+        .height('100%')
+        .backgroundColor($r('app.color.delete_red'))
+        .fontColor(Color.White)
+        .fontSize(14)
+        .onClick(() => {
+          this.deleteRecording(recording);
+        })
+    }
   }
 
   build() {
@@ -95,6 +137,13 @@ struct RecordingList {
               }
             })
           }
+          .swipeAction({
+            end: {
+              builder: () => {
+                this.swipeActionEnd(recording);
+              }
+            }
+          })
         })
 
         if (this.recordingList.length === 0) {

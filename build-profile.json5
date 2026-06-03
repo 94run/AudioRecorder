@@ -5,13 +5,13 @@
         "name": "default",
         "type": "HarmonyOS",
         "material": {
-          "certpath": "C:\\Users\\aflyf\\.ohos\\config\\default_AudioRecorder_SLNQXPgb3aC418t-Gvp7w_vslh1L-iMEwdrbp0sZ6j4=.cer",
+          "certpath": "C:\\Users\\043\\.ohos\\config\\default_AudioRecorder_P7iv7ES1Wbl9EHzKKM2kLc96E6tILkd9qtPBxkCq93o=.cer",
           "keyAlias": "debugKey",
-          "keyPassword": "0000001B7DF17B4B71F9B3624750C2A2FF8B74154E16CA6009ECDF45A30310D3F8184F60DD5D3B9EDA5D59",
-          "profile": "C:\\Users\\aflyf\\.ohos\\config\\default_AudioRecorder_SLNQXPgb3aC418t-Gvp7w_vslh1L-iMEwdrbp0sZ6j4=.p7b",
+          "keyPassword": "0000001B8DAA7C25BF41F8715C0D506B766B42C58A0829A15A496D6EC10AB0213E0BF17D8BC03D0AA276C1",
+          "profile": "C:\\Users\\043\\.ohos\\config\\default_AudioRecorder_P7iv7ES1Wbl9EHzKKM2kLc96E6tILkd9qtPBxkCq93o=.p7b",
           "signAlg": "SHA256withECDSA",
-          "storeFile": "C:\\Users\\aflyf\\.ohos\\config\\default_AudioRecorder_SLNQXPgb3aC418t-Gvp7w_vslh1L-iMEwdrbp0sZ6j4=.p12",
-          "storePassword": "0000001B3B112E91FCB2605579D50037FB82E36CFB06E52B19399FCC822EBA4A14C152A4ABA30F0CBD0BA0"
+          "storeFile": "C:\\Users\\043\\.ohos\\config\\default_AudioRecorder_P7iv7ES1Wbl9EHzKKM2kLc96E6tILkd9qtPBxkCq93o=.p12",
+          "storePassword": "0000001B3A27F8548A8E8F7D662C47FF6D66490308EFAAD70329F7B7580602C3A50465852297DB909F81EB"
         }
       }
     ],

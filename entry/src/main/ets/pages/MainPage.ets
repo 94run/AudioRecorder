@@ -121,6 +121,7 @@ struct MainPage {
         .width('100%')
         .height('100%')
         .backgroundColor($r('app.color.background'))
+        .hitTestBehavior(HitTestMode.Transparent)
 
         // 第二页：录音列表
         RecordingListContent()

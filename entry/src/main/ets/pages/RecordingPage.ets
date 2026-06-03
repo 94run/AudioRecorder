@@ -73,6 +73,17 @@ struct RecordingPage {
     try {
       const recording = await AudioRecorderManager.stopRecording();
       this.isRecordingActive = false;
+      
+      // 重置所有状态
+      this.duration = 0;
+      this.formattedDuration = '00:00';
+      this.isPaused = false;
+      this.currentVolume = 0;
+      
+      // 清除回调设置
+      AudioRecorderManager.setOnDurationUpdate(null);
+      AudioRecorderManager.setOnVolumeUpdate(null);
+      
       if (recording) {
         await this.saveRecording(recording);
       }

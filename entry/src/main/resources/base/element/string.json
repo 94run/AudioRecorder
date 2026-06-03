@@ -77,6 +77,10 @@
       "value": "播放"
     },
     {
+      "name": "text_pause",
+      "value": "暂停"
+    },
+    {
       "name": "text_upload_to_cloud",
       "value": "上传到云空间"
     },
@@ -115,6 +119,14 @@
     {
       "name": "permission_background_running",
       "value": "需要后台运行权限以支持后台录音"
+    },
+    {
+      "name": "text_speed",
+      "value": "倍速"
+    },
+    {
+      "name": "text_list",
+      "value": "列表"
     }
   ]
 }

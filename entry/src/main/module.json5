@@ -62,26 +62,6 @@
           "when": "inuse"
         }
       },
-            {
-      "name": "ohos.permission.READ_MEDIA",
-      "reason": "$string:permission_read_media",
-      "usedScene": {
-        "abilities": [
-          "EntryAbility"
-        ],
-        "when": "inuse"
-      }
-    },
-      {
-        "name": "ohos.permission.WRITE_MEDIA",
-        "reason": "$string:permission_write_media",
-        "usedScene": {
-          "abilities": [
-            "EntryAbility"
-        ],
-          "when": "inuse"
-        }
-      },
       {
         "name": "ohos.permission.KEEP_BACKGROUND_RUNNING",
         "reason": "$string:permission_background_running",

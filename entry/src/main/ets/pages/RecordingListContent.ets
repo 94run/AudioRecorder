@@ -1,108 +1,8 @@
-import { router, ArcList, ArcListItem, ArcListAttribute, ArcListItemAttribute, LengthMetrics } from '@kit.ArkUI';
+import { router } from '@kit.ArkUI';
 import { RecordingItem } from '../components/RecordingItem';
 import { PreferencesManager } from '../utils/PreferencesManager';
 import { CloudManager } from '../utils/CloudManager';
-import { FileManager } from '../utils/FileManager';
-import { DeviceUtils } from '../utils/DeviceUtils';
-import { picker, fileIo as fs } from '@kit.CoreFileKit';
-import { common } from '@kit.AbilityKit';
-import { BusinessError } from '@kit.BasicServicesKit';
 import type { Recording, UserState } from '../data/models';
-
-@CustomDialog
-struct RecordingActionDialog {
-  controller: CustomDialogController;
-  recordingName: string = '';
-  onListen?: () => void;
-  onSave?: () => void;
-  onDelete?: () => void;
-
-  build() {
-    Column({ space: 0 }) {
-      // 录音名称
-      Text(this.recordingName)
-        .fontSize(18)
-        .fontColor($r('app.color.text_primary'))
-        .fontWeight(FontWeight.Medium)
-        .lineHeight(26)
-        .width('100%')
-        .textAlign(TextAlign.Center)
-
-      // 收听
-      Row({ space: 12 }) {
-        Image($r('app.media.ic_play'))
-          .width(22)
-          .height(22)
-          .fillColor($r('app.color.play_green'))
-
-        Text($r('app.string.text_listen'))
-          .fontSize(16)
-          .fontColor($r('app.color.text_primary'))
-          .flexGrow(1)
-      }
-      .width('100%')
-      .height(52)
-      .padding({ left: 16, right: 16 })
-      .margin({ top: 24 })
-      .borderRadius(12)
-      .backgroundColor($r('app.color.button_background'))
-      .onClick(() => {
-        this.controller.close();
-        this.onListen?.();
-      })
-
-      // 保存到本地
-      Row({ space: 12 }) {
-        Image($r('app.media.ic_save'))
-          .width(22)
-          .height(22)
-          .fillColor(Color.Orange)
-
-        Text($r('app.string.text_save_local'))
-          .fontSize(16)
-          .fontColor($r('app.color.text_primary'))
-          .flexGrow(1)
-      }
-      .width('100%')
-      .height(52)
-      .padding({ left: 16, right: 16 })
-      .margin({ top: 8 })
-      .borderRadius(12)
-      .backgroundColor($r('app.color.button_background'))
-      .onClick(() => {
-        this.controller.close();
-        this.onSave?.();
-      })
-
-      // 删除
-      Row({ space: 12 }) {
-        Image($r('app.media.ic_delete'))
-          .width(22)
-          .height(22)
-          .fillColor($r('app.color.delete_red'))
-
-        Text($r('app.string.text_delete_recording'))
-          .fontSize(16)
-          .fontColor($r('app.color.delete_red'))
-          .flexGrow(1)
-      }
-      .width('100%')
-      .height(52)
-      .padding({ left: 16, right: 16 })
-      .margin({ top: 8 })
-      .borderRadius(12)
-      .backgroundColor($r('app.color.button_background'))
-      .onClick(() => {
-        this.controller.close();
-        this.onDelete?.();
-      })
-    }
-    .width('100%')
-    .padding(24)
-    .backgroundColor(Color.White)
-    .borderRadius(20)
-  }
-}
 
 @Component
 export struct RecordingListContent {
@@ -110,7 +10,6 @@ export struct RecordingListContent {
   @State userState: UserState = { loggedIn: false, accountName: '', avatar: '' };
   @StorageProp('topRectHeight') topRectHeight: number = 0;
   @StorageProp('bottomRectHeight') bottomRectHeight: number = 0;
-  @State recordingActionsDialog: CustomDialogController | null = null;
 
   aboutToAppear() {
     this.loadRecordings();
@@ -127,175 +26,46 @@ export struct RecordingListContent {
     this.userState = state;
   }
 
-  onCloudClick() {
-    router.pushUrl({ url: 'pages/CloudLogin' });
-  }
-
-  showRecordingActions(recording: Recording) {
-    const displayName = recording.name.replace('recording_', '') || '录音';
-    this.recordingActionsDialog = new CustomDialogController({
-      builder: RecordingActionDialog({
-        recordingName: displayName,
-        onListen: () => {
-          router.pushUrl({
-            url: `pages/RecordingDetail?id=${recording.id}`
-          });
-        },
-        onSave: () => {
-          this.saveRecording(recording);
-        },
-        onDelete: () => {
-          this.deleteRecording(recording);
-        }
-      }),
-      autoCancel: true,
-      customStyle: true,
-      alignment: DialogAlignment.Center
+  onRecordingClick(recording: Recording) {
+    // 点击直接跳转到播放界面
+    router.pushUrl({
+      url: `pages/RecordingDetail?id=${recording.id}`
     });
-    this.recordingActionsDialog.open();
-  }
-
-  async deleteRecording(recording: Recording) {
-    try {
-      const index = this.recordingList.findIndex(item => item.id === recording.id);
-      if (index !== -1) {
-        this.recordingList.splice(index, 1);
-        await PreferencesManager.saveRecordingList(this.recordingList);
-      }
-      await FileManager.deleteFile(recording.filePath);
-    } catch (err) {
-      console.error('Failed to delete recording:', err);
-    }
-  }
-
-  async saveRecording(recording: Recording) {
-    try {
-      const context = getContext(this) as common.UIAbilityContext;
-      const documentPicker = new picker.DocumentViewPicker(context);
-
-      // 统一使用 .m4a 扩展名（与录音格式一致）
-      const fileName = recording.name.replace('recording_', '') + '.m4a';
-
-      const uris: Array<string> = await documentPicker.save({
-        newFileNames: [fileName],
-        fileSuffixChoices: ['音频文件|.m4a']
-      });
-
-      if (uris.length > 0) {
-        const destUri: string = uris[0];
-        
-        // 使用读写方式复制文件（picker 返回的是 content URI）
-        const srcFile = fs.openSync(recording.filePath, fs.OpenMode.READ_ONLY);
-        const destFile = fs.openSync(destUri, fs.OpenMode.WRITE_ONLY | fs.OpenMode.CREATE);
-        
-        const stat = fs.statSync(recording.filePath);
-        const buffer = new ArrayBuffer(stat.size);
-        fs.readSync(srcFile.fd, buffer);
-        fs.writeSync(destFile.fd, buffer);
-        
-        fs.closeSync(srcFile);
-        fs.closeSync(destFile);
-        
-        this.getUIContext().getPromptAction().showToast({
-          message: $r('app.string.text_save_success'),
-          duration: 2000
-        });
-      }
-    } catch (err) {
-      const error: BusinessError = err as BusinessError;
-      if (error.code !== 13900042) {
-        this.getUIContext().getPromptAction().showToast({
-          message: $r('app.string.text_save_failed'),
-          duration: 2000
-        });
-      }
-    }
   }
 
   build() {
     Column({ space: 0 }) {
-      // 根据设备类型选择列表组件：手表使用 ArcList，手机/平板使用 List
-      if (DeviceUtils.shouldUseArcList()) {
-        ArcList() {
-          // 云账号区域暂时隐藏
-          // ArcListItem() {
-          //   ...
-          // }
-
-          ForEach(this.recordingList, (recording: Recording) => {
-            ArcListItem() {
-              RecordingItem({
-                recording: recording,
-                onItemClick: () => {
-                  this.showRecordingActions(recording);
-                }
-              })
-            }
-            .borderRadius(65)
-            .width('90%')
-            .height('130px')
-            .backgroundColor($r('app.color.button_background'))
-          }, (recording: Recording) => recording.id)
-
-          if (this.recordingList.length === 0) {
-            ArcListItem() {
-              Column() {
-                Text('暂无录音')
-                  .fontSize(14)
-                  .fontColor($r('app.color.text_secondary'))
+      List({ space: 8 }) {
+        ForEach(this.recordingList, (recording: Recording) => {
+          ListItem() {
+            RecordingItem({
+              recording: recording,
+              onItemClick: () => {
+                this.onRecordingClick(recording);
               }
-              .width('100%')
-              .height(100)
-              .justifyContent(FlexAlign.Center)
+            })
+          }
+        }, (recording: Recording) => recording.id)
+
+        if (this.recordingList.length === 0) {
+          ListItem() {
+            Column() {
+              Text('暂无录音')
+                .fontSize(14)
+                .fontColor($r('app.color.text_secondary'))
             }
-            .borderRadius(65)
-            .width('90%')
-            .height('100px')
-            .backgroundColor($r('app.color.button_background'))
+            .width('100%')
+            .height(100)
+            .justifyContent(FlexAlign.Center)
           }
         }
-        .space(LengthMetrics.px(10))
-        .width('100%')
-        .layoutWeight(1)
-      } else {
-        List({ space: 8 }) {
-          // 云账号区域暂时隐藏
-          // ListItem() {
-          //   ...
-          // }
-
-          ForEach(this.recordingList, (recording: Recording) => {
-            ListItem() {
-              RecordingItem({
-                recording: recording,
-                onItemClick: () => {
-                  this.showRecordingActions(recording);
-                }
-              })
-            }
-          }, (recording: Recording) => recording.id)
-
-          if (this.recordingList.length === 0) {
-            ListItem() {
-              Column() {
-                Text('暂无录音')
-                  .fontSize(14)
-                  .fontColor($r('app.color.text_secondary'))
-              }
-              .width('100%')
-              .height(100)
-              .justifyContent(FlexAlign.Center)
-            }
-          }
-        }
-        .width('100%')
-        .layoutWeight(1)
-        .padding({ left: 8, right: 8 })
       }
+      .width('100%')
+      .layoutWeight(1)
+      .padding({ left: 8, right: 8 })
     }
     .width('100%')
     .height('100%')
     .padding({ top: this.getUIContext().px2vp(this.topRectHeight), bottom: this.getUIContext().px2vp(this.bottomRectHeight) })
-    .backgroundColor($r('app.color.background'))
   }
 }

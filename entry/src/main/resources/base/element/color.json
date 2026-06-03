@@ -39,6 +39,22 @@
     {
       "name": "play_green",
       "value": "#43A047"
+    },
+    {
+      "name": "waveform_played",
+      "value": "#E53935"
+    },
+    {
+      "name": "waveform_unplayed",
+      "value": "#424242"
+    },
+    {
+      "name": "control_button_bg",
+      "value": "#303030"
+    },
+    {
+      "name": "speed_button_bg",
+      "value": "#2A2A2A"
     }
   ]
 }

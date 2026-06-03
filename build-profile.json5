@@ -5,20 +5,19 @@
         "name": "default",
         "type": "HarmonyOS",
         "material": {
-          "certpath": "C:\\Users\\043\\.ohos\\config\\default_AudioRecorder_P7iv7ES1Wbl9EHzKKM2kLc96E6tILkd9qtPBxkCq93o=.cer",
+          "storeFile": "D:/Huawei/runfish.p12",
+          "storePassword": "0000001BE3C05736CF19F251D2F25E4138635015B729DC2A0E2F01AC9CAA614C74831C1E924B7062A1B55F",
           "keyAlias": "debugKey",
-          "keyPassword": "0000001B8DAA7C25BF41F8715C0D506B766B42C58A0829A15A496D6EC10AB0213E0BF17D8BC03D0AA276C1",
-          "profile": "C:\\Users\\043\\.ohos\\config\\default_AudioRecorder_P7iv7ES1Wbl9EHzKKM2kLc96E6tILkd9qtPBxkCq93o=.p7b",
+          "keyPassword": "0000001B708DCC0D0FA0D8DF9D76B8E748ABD2B7C725C40D8C2C27BA1E90B7A19939D1E778BBEAAF2E06EA",
           "signAlg": "SHA256withECDSA",
-          "storeFile": "C:\\Users\\043\\.ohos\\config\\default_AudioRecorder_P7iv7ES1Wbl9EHzKKM2kLc96E6tILkd9qtPBxkCq93o=.p12",
-          "storePassword": "0000001B3A27F8548A8E8F7D662C47FF6D66490308EFAAD70329F7B7580602C3A50465852297DB909F81EB"
+          "profile": "D:/Huawei/录音机Debug.p7b",
+          "certpath": "D:/Huawei/录音机.cer"
         }
       }
     ],
     "products": [
       {
         "name": "default",
-        "signingConfig": "default",
         "targetSdkVersion": "6.1.1(24)",
         "compatibleSdkVersion": "6.1.0(23)",
         "runtimeOS": "HarmonyOS",

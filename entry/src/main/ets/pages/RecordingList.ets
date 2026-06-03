@@ -10,102 +10,6 @@ import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import type { Recording, UserState } from '../data/models';
 
-// 录音操作弹窗
-@CustomDialog
-struct RecordingActionDialog {
-  controller: CustomDialogController;
-  recordingName: string = '';
-  onListen?: () => void;
-  onSave?: () => void;
-  onDelete?: () => void;
-
-  build() {
-    Column({ space: 0 }) {
-      // 录音名称
-      Text(this.recordingName)
-        .fontSize(18)
-        .fontColor($r('app.color.text_primary'))
-        .fontWeight(FontWeight.Medium)
-        .lineHeight(26)
-        .width('100%')
-        .textAlign(TextAlign.Center)
-
-      // 收听
-      Row({ space: 12 }) {
-        Image($r('app.media.ic_play'))
-          .width(22)
-          .height(22)
-          .fillColor($r('app.color.play_green'))
-
-        Text($r('app.string.text_listen'))
-          .fontSize(16)
-          .fontColor($r('app.color.text_primary'))
-          .flexGrow(1)
-      }
-      .width('100%')
-      .height(52)
-      .padding({ left: 16, right: 16 })
-      .margin({ top: 24 })
-      .borderRadius(12)
-      .backgroundColor($r('app.color.button_background'))
-      .onClick(() => {
-        this.controller.close();
-        this.onListen?.();
-      })
-
-      // 保存到本地
-      Row({ space: 12 }) {
-        Image($r('app.media.ic_save'))
-          .width(22)
-          .height(22)
-          .fillColor(Color.Orange)
-
-        Text($r('app.string.text_save_local'))
-          .fontSize(16)
-          .fontColor($r('app.color.text_primary'))
-          .flexGrow(1)
-      }
-      .width('100%')
-      .height(52)
-      .padding({ left: 16, right: 16 })
-      .margin({ top: 8 })
-      .borderRadius(12)
-      .backgroundColor($r('app.color.button_background'))
-      .onClick(() => {
-        this.controller.close();
-        this.onSave?.();
-      })
-
-      // 删除
-      Row({ space: 12 }) {
-        Image($r('app.media.ic_delete'))
-          .width(22)
-          .height(22)
-          .fillColor($r('app.color.delete_red'))
-
-        Text($r('app.string.text_delete_recording'))
-          .fontSize(16)
-          .fontColor($r('app.color.delete_red'))
-          .flexGrow(1)
-      }
-      .width('100%')
-      .height(52)
-      .padding({ left: 16, right: 16 })
-      .margin({ top: 8 })
-      .borderRadius(12)
-      .backgroundColor($r('app.color.button_background'))
-      .onClick(() => {
-        this.controller.close();
-        this.onDelete?.();
-      })
-    }
-    .width('100%')
-    .padding(24)
-    .backgroundColor(Color.White)
-    .borderRadius(20)
-  }
-}
-
 // 录音列表
 @Builder
 function arcListHeaderBuilder() {
@@ -128,7 +32,6 @@ struct RecordingList {
   @State userState: UserState = { loggedIn: false, accountName: '', avatar: '' };
   @StorageProp('topRectHeight') topRectHeight: number = 0;
   @StorageProp('bottomRectHeight') bottomRectHeight: number = 0;
-  @State recordingActionsDialog: CustomDialogController | null = null;
   private context: UIContext = this.getUIContext();
 
 
@@ -158,34 +61,24 @@ struct RecordingList {
     router.pushUrl({ url: 'pages/CloudLogin' });
   }
 
-  // 显示录音操作弹窗
-  showRecordingActions(recording: Recording) {
-    const displayName = recording.name.replace('recording_', '') || '录音';
-    this.recordingActionsDialog = new CustomDialogController({
-      builder: RecordingActionDialog({
-        recordingName: displayName,
-        onListen: () => {
-          router.pushUrl({
-            url: `pages/RecordingDetail?id=${recording.id}`
-          });
-        },
-        onSave: () => {
-          this.saveRecording(recording);
-        },
-        onDelete: () => {
-          this.deleteRecording(recording);
-        }
-      }),
-      autoCancel: true,
-      customStyle: true,
-      alignment: DialogAlignment.Center
+  onRecordingClick(recording: Recording) {
+    // 点击直接跳转到播放界面
+    router.pushUrl({
+      url: 'pages/RecordingDetail',
+      params: {
+        id: recording.id
+      }
     });
-    this.recordingActionsDialog.open();
   }
 
-  onRecordingClick(recording: Recording) {
-    // 点击时显示弹窗
-    this.showRecordingActions(recording);
+  // 侧滑收听：直接跳转播放界面
+  onListenDirect(recording: Recording) {
+    router.pushUrl({
+      url: 'pages/RecordingDetail',
+      params: {
+        id: recording.id
+      }
+    });
   }
 
   async deleteRecording(recording: Recording) {
@@ -252,15 +145,15 @@ struct RecordingList {
   @Builder
   swipeActionEnd(recording: Recording) {
     Row() {
-      Button('收听')
+      Button('保存')
         .width(80)
         .height('100%')
-        .backgroundColor($r('app.color.play_green'))
+        .backgroundColor($r('app.color.primary_color'))
         .fontColor(Color.White)
         .fontSize(14)
         .borderRadius(0)
         .onClick(() => {
-          this.onRecordingClick(recording);
+          this.saveRecording(recording);
         })
       
       Button('删除')

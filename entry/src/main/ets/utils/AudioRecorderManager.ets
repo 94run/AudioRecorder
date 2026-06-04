@@ -24,6 +24,7 @@ export class AudioRecorderManager {
   private static isPaused = false;
   private static duration = 0;
   private static durationInterval: number | null = null;
+  private static amplitudeInterval: number | null = null;
   private static onDurationUpdate: ((duration: number) => void) | null = null;
   private static onVolumeUpdate: ((volume: number) => void) | null = null;
   private static currentFilePath = '';
@@ -172,19 +173,29 @@ export class AudioRecorderManager {
       // 9. 申请长时任务（支持后台录音）
       await AudioRecorderManager.startBackgroundTask();
 
-      // 10. 启动时长计时器（模拟音量更新，实际音量由系统处理）
+      // 10. 启动时长计时器
       AudioRecorderManager.duration = 0;
       AudioRecorderManager.durationInterval = setInterval(() => {
         AudioRecorderManager.duration++;
         if (AudioRecorderManager.onDurationUpdate) {
           AudioRecorderManager.onDurationUpdate(AudioRecorderManager.duration);
         }
-        // 模拟音量变化（实际音量由 AVRecorder 内部处理）
-        if (AudioRecorderManager.onVolumeUpdate) {
-          const simulatedVolume = Math.random() * 60 + 20; // 20-80 之间的模拟值
-          AudioRecorderManager.onVolumeUpdate(simulatedVolume);
-        }
       }, 1000);
+
+      // 11. 启动振幅轮询（60ms 间隔，实现流畅的实时音波）
+      AudioRecorderManager.amplitudeInterval = setInterval(() => {
+        if (AudioRecorderManager.avRecorder && AudioRecorderManager.isRecording && !AudioRecorderManager.isPaused) {
+          AudioRecorderManager.avRecorder.getAudioCapturerMaxAmplitude().then((amplitude: number) => {
+            if (AudioRecorderManager.onVolumeUpdate) {
+              // amplitude 范围 0-32768，归一化到 0-100
+              const normalizedVolume = Math.min(100, (amplitude / 32768) * 100);
+              AudioRecorderManager.onVolumeUpdate(normalizedVolume);
+            }
+          }).catch((err: BusinessError) => {
+            hilog.warn(DOMAIN, TAG, 'Failed to get amplitude: %{public}s', JSON.stringify(err));
+          });
+        }
+      }, 60);
 
       hilog.info(DOMAIN, TAG, 'Recording started successfully');
       return filePath;
@@ -204,10 +215,14 @@ export class AudioRecorderManager {
     }
 
     try {
-      // 停止时长计时器
+      // 停止计时器
       if (AudioRecorderManager.durationInterval) {
         clearInterval(AudioRecorderManager.durationInterval);
         AudioRecorderManager.durationInterval = null;
+      }
+      if (AudioRecorderManager.amplitudeInterval) {
+        clearInterval(AudioRecorderManager.amplitudeInterval);
+        AudioRecorderManager.amplitudeInterval = null;
       }
 
       // 取消长时任务
@@ -287,10 +302,14 @@ export class AudioRecorderManager {
       await AudioRecorderManager.avRecorder.pause();
       hilog.info(DOMAIN, TAG, 'Recording paused');
 
-      // 暂停时长计时器
+      // 暂停计时器
       if (AudioRecorderManager.durationInterval) {
         clearInterval(AudioRecorderManager.durationInterval);
         AudioRecorderManager.durationInterval = null;
+      }
+      if (AudioRecorderManager.amplitudeInterval) {
+        clearInterval(AudioRecorderManager.amplitudeInterval);
+        AudioRecorderManager.amplitudeInterval = null;
       }
 
       // 通知音量为0
@@ -319,18 +338,27 @@ export class AudioRecorderManager {
       await AudioRecorderManager.avRecorder.resume();
       hilog.info(DOMAIN, TAG, 'Recording resumed');
 
-      // 恢复时长计时器
+      // 恢复计时器
       AudioRecorderManager.durationInterval = setInterval(() => {
         AudioRecorderManager.duration++;
         if (AudioRecorderManager.onDurationUpdate) {
           AudioRecorderManager.onDurationUpdate(AudioRecorderManager.duration);
         }
-        // 模拟音量变化
-        if (AudioRecorderManager.onVolumeUpdate) {
-          const simulatedVolume = Math.random() * 60 + 20;
-          AudioRecorderManager.onVolumeUpdate(simulatedVolume);
-        }
       }, 1000);
+
+      // 恢复振幅轮询
+      AudioRecorderManager.amplitudeInterval = setInterval(() => {
+        if (AudioRecorderManager.avRecorder && AudioRecorderManager.isRecording && !AudioRecorderManager.isPaused) {
+          AudioRecorderManager.avRecorder.getAudioCapturerMaxAmplitude().then((amplitude: number) => {
+            if (AudioRecorderManager.onVolumeUpdate) {
+              const normalizedVolume = Math.min(100, (amplitude / 32768) * 100);
+              AudioRecorderManager.onVolumeUpdate(normalizedVolume);
+            }
+          }).catch((err: BusinessError) => {
+            hilog.warn(DOMAIN, TAG, 'Failed to get amplitude: %{public}s', JSON.stringify(err));
+          });
+        }
+      }, 60);
     } catch (err) {
       hilog.error(DOMAIN, TAG, 'Failed to resume recording: %{public}s', JSON.stringify(err));
     }
@@ -339,10 +367,14 @@ export class AudioRecorderManager {
   private static async cleanup() {
     hilog.info(DOMAIN, TAG, 'Cleanup started');
 
-    // 停止时长计时器
+    // 停止计时器
     if (AudioRecorderManager.durationInterval) {
       clearInterval(AudioRecorderManager.durationInterval);
       AudioRecorderManager.durationInterval = null;
+    }
+    if (AudioRecorderManager.amplitudeInterval) {
+      clearInterval(AudioRecorderManager.amplitudeInterval);
+      AudioRecorderManager.amplitudeInterval = null;
     }
 
     // 关闭文件

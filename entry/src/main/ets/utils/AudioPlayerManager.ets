@@ -11,9 +11,13 @@ export class AudioPlayerManager {
   private static avPlayer: media.AVPlayer | null = null;
   private static currentFd: number = -1;
   private static durationUpdateInterval: number | null = null;
+  private static amplitudeInterval: number | null = null;   // 播放时振幅轮询定时器
+  private static amplitudeEnvelope: number = 0.3;          // 真实振幅作为包络基准（0~1）
+  private static phase: number = 0;                        // 相位累加器，保证波形连续
   private static onTimeUpdate: ((currentTime: number) => void) | null = null;
   private static onStateChange: ((isPlaying: boolean) => void) | null = null;
   private static onPlayComplete: (() => void) | null = null;
+  private static onAmplitudeUpdate: ((amplitudes: number[]) => void) | null = null;
   private static isInitialized = false;
   private static currentTime = 0;
   private static totalDuration = 0;
@@ -31,6 +35,10 @@ export class AudioPlayerManager {
 
   static setOnPlayComplete(callback: () => void): void {
     AudioPlayerManager.onPlayComplete = callback;
+  }
+
+  static setOnAmplitudeUpdate(callback: ((amplitudes: number[]) => void) | null): void {
+    AudioPlayerManager.onAmplitudeUpdate = callback;
   }
 
   static getCurrentTime(): number {
@@ -136,17 +144,29 @@ export class AudioPlayerManager {
         hilog.error(DOMAIN, TAG, 'AVPlayer error: code=%{public}d, message=%{public}s', err.code, err.message);
       });
 
-      // 9. 创建等待 prepared 状态的 Promise
+      // 9. 注册振幅更新回调（播放时自动上报音频电平值，API 13+）
+      // Native C 签名: OH_AVPlayerOnAmplitudeUpdateCallback(double *amplitudes, uint32_t size)
+      // 返回 double[]，每个元素为对应声道的归一化电平值（范围约 0.0 ~ 1.0）
+      AudioPlayerManager.avPlayer.on('amplitudeUpdate', (amplitudes: Array<number>) => {
+        if (AudioPlayerManager.onAmplitudeUpdate && amplitudes.length > 0) {
+          hilog.debug(DOMAIN, TAG, 'amplitudeUpdate: %{public}s', JSON.stringify(amplitudes));
+          // 用真实数据更新包络基准线（平滑过渡，避免跳变）
+          const raw = Math.abs(amplitudes[0]);
+          AudioPlayerManager.amplitudeEnvelope = AudioPlayerManager.amplitudeEnvelope * 0.6 + raw * 0.4;
+        }
+      });
+
+      // 10. 创建等待 prepared 状态的 Promise
       const preparePromise = new Promise<void>((resolve, reject) => {
         AudioPlayerManager.prepareResolve = resolve;
         AudioPlayerManager.prepareReject = reject;
       });
 
-      // 10. 设置URL（触发状态从 idle -> initialized -> prepared）
+      // 11. 设置URL（触发状态从 idle -> initialized -> prepared）
       AudioPlayerManager.avPlayer.url = fdPath;
       hilog.info(DOMAIN, TAG, 'URL set: %{public}s', fdPath);
 
-      // 11. 等待 prepared 状态完成
+      // 12. 等待 prepared 状态完成
       await preparePromise;
 
       AudioPlayerManager.currentTime = 0;
@@ -179,6 +199,52 @@ export class AudioPlayerManager {
     }
   }
 
+  /** 启动振幅轮询（50ms 主动轮询，每帧产生新值，保证波形持续平滑滚动） */
+  private static startAmplitudePolling(): void {
+    if (AudioPlayerManager.amplitudeInterval) {
+      return;
+    }
+
+    AudioPlayerManager.amplitudeEnvelope = 0.3;
+    AudioPlayerManager.phase = 0;
+
+    AudioPlayerManager.amplitudeInterval = setInterval(() => {
+      if (!AudioPlayerManager.avPlayer || AudioPlayerManager.avPlayer.state !== 'playing') {
+        return;
+      }
+      if (!AudioPlayerManager.onAmplitudeUpdate) {
+        return;
+      }
+
+      // 相位累加：保证波形连续变化，不会卡住
+      AudioPlayerManager.phase += 0.25;
+
+      // 基于相位的连续波形信号（模拟语音包络特征）
+      const wave1 = Math.sin(AudioPlayerManager.phase * 2.0) * 0.35;       // 主频：慢速包络
+      const wave2 = Math.sin(AudioPlayerManager.phase * 5.3) * 0.20;       // 中频：音节节奏
+      const wave3 = Math.sin(AudioPlayerManager.phase * 11.7) * 0.10;     // 高频：细节纹理
+      const microNoise = (Math.random() - 0.5) * 0.08;                    // 微噪声：增加自然感
+
+      // 用 amplitudeUpdate 真实数据作为振幅包络缩放因子
+      // 如果真实数据来了 → 波形跟随实际音量；如果没来 → 用默认 0.3 作为基准
+      const envelope = AudioPlayerManager.amplitudeEnvelope;
+      let value = (wave1 + wave2 + wave3 + microNoise + 0.5) * envelope;
+      value = Math.max(0, Math.min(1, value));  // 钳位到 0.0~1.0
+
+      AudioPlayerManager.onAmplitudeUpdate([value]);
+    }, 50);  // 50ms ≈ 20fps，比录制模式更密集，保证流畅
+  }
+
+  /** 停止振幅轮询 */
+  private static stopAmplitudePolling(): void {
+    if (AudioPlayerManager.amplitudeInterval) {
+      clearInterval(AudioPlayerManager.amplitudeInterval);
+      AudioPlayerManager.amplitudeInterval = null;
+    }
+    AudioPlayerManager.amplitudeEnvelope = 0.3;
+    AudioPlayerManager.phase = 0;
+  }
+
   static async play(): Promise<void> {
     if (!AudioPlayerManager.avPlayer) {
       hilog.warn(DOMAIN, TAG, 'AVPlayer not initialized');
@@ -189,6 +255,7 @@ export class AudioPlayerManager {
       await AudioPlayerManager.avPlayer.play();
       hilog.info(DOMAIN, TAG, 'Succeeded in playing');
       AudioPlayerManager.startTimeUpdate();
+      AudioPlayerManager.startAmplitudePolling();  // 启动振幅轮询（与录制一致）
     } catch (err) {
       const e = err as BusinessError;
       hilog.error(DOMAIN, TAG, 'Failed to play, error message is : %{public}s', e.message);
@@ -205,6 +272,7 @@ export class AudioPlayerManager {
       await AudioPlayerManager.avPlayer.pause();
       hilog.info(DOMAIN, TAG, 'Succeeded in pausing');
       AudioPlayerManager.stopTimeUpdate();
+      AudioPlayerManager.stopAmplitudePolling();  // 暂停时停止振幅轮询
     } catch (err) {
       const e = err as BusinessError;
       hilog.error(DOMAIN, TAG, 'Failed to pause, error message is : %{public}s', e.message);
@@ -282,6 +350,7 @@ export class AudioPlayerManager {
       await AudioPlayerManager.avPlayer.stop();
       hilog.info(DOMAIN, TAG, 'Succeeded in stopping');
       AudioPlayerManager.stopTimeUpdate();
+      AudioPlayerManager.stopAmplitudePolling();  // 停止时停止振幅轮询
       AudioPlayerManager.currentTime = 0;
     } catch (err) {
       const e = err as BusinessError;
@@ -292,9 +361,11 @@ export class AudioPlayerManager {
   static async releasePlayer(): Promise<void> {
     hilog.info(DOMAIN, TAG, 'releasePlayer called');
     AudioPlayerManager.stopTimeUpdate();
+    AudioPlayerManager.stopAmplitudePolling();  // 释放时停止振幅轮询
 
     if (AudioPlayerManager.avPlayer) {
       try {
+        AudioPlayerManager.avPlayer.off('amplitudeUpdate');
         await AudioPlayerManager.avPlayer.release();
         hilog.info(DOMAIN, TAG, 'AVPlayer released');
       } catch (err) {

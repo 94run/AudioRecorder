@@ -109,7 +109,6 @@ struct RecordingPage {
         Column({ space: 20 }) {
           // 实时波形
           AudioWaveform({ currentVolume: this.isPaused ? 0 : this.currentVolume })
-            .width('85%')
 
           // 录音时长
           Text(this.formattedDuration)
@@ -129,7 +128,7 @@ struct RecordingPage {
           Button(this.isPaused ? '继续' : '暂停')
             .width('40%')
             .height(DeviceUtils.shouldUseArcList() ? 36 : 40)
-            .backgroundColor(this.isPaused ? $r('app.color.primary_color') : $r('app.color.button_background'))
+            .backgroundColor(this.isPaused ? $r('app.color.play_green') : $r('app.color.button_background'))
             .fontSize(13)
             .fontColor(this.isPaused ? Color.White : $r('app.color.text_primary'))
             .borderRadius(18)

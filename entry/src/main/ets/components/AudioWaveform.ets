@@ -1,55 +1,83 @@
+/**
+ * 音频波形组件
+ *
+ * 滑动窗口向左滚动，垂直居中显示（上下对称）
+ */
 @Component
 export struct AudioWaveform {
   @Prop @Watch('onVolumeChange') currentVolume: number = 0;
   @State bars: number[] = [];
-  private readonly barCount = 20;
-  private readonly maxHeight = 50;
-  private readonly minHeight = 5;
 
-  aboutToAppear() {
-    // 初始化所有柱子为最小高度
+  // 尺寸常量（设计稿规范）
+  private readonly barCount = 57;       // 总柱子数
+  private readonly maxHeight = 56;      // 最大柱高(vp)
+  private readonly minHeight = 6;       // 最小柱高(vp)
+  private prevVolume: number = 0;
+
+  // 颜色常量
+  private static readonly COLOR_BAR: string = '#FFFFFF';     // 波形柱颜色（白色）
+  private static readonly COLOR_INDICATOR: string = '#FF3B30'; // 红线指示器
+
+  aboutToAppear(): void {
     this.bars = new Array(this.barCount).fill(this.minHeight);
   }
 
-  onVolumeChange() {
-    // 根据音量生成波形
-    const normalizedVolume = Math.min(100, Math.max(0, this.currentVolume));
-    const targetHeight = this.minHeight + (normalizedVolume / 100) * (this.maxHeight - this.minHeight);
-    
-    // 生成新的波形数据，中间高两边低
-    const newBars: number[] = [];
-    for (let i = 0; i < this.barCount; i++) {
-      // 计算位置权重，中间位置权重最大
-      const position = i / (this.barCount - 1);
-      const centerWeight = 1 - Math.abs(position - 0.5) * 1.5;
-      
-      // 添加随机波动使波形更自然
-      const randomFactor = 0.7 + Math.random() * 0.6;
-      
-      // 计算最终高度
-      const height = targetHeight * centerWeight * randomFactor;
-      newBars.push(Math.max(this.minHeight, Math.min(this.maxHeight, height)));
-    }
-    
+  /** 声音数据更新回调：滑动窗口向左滚动 */
+  onVolumeChange(): void {
+    const smoothFactor = 0.85;
+    const smoothedVolume = this.prevVolume * (1 - smoothFactor) + this.currentVolume * smoothFactor;
+    this.prevVolume = smoothedVolume;
+
+    const normalizedVolume = Math.min(100, Math.max(0, smoothedVolume));
+    const barHeight = this.minHeight + (normalizedVolume / 100) * (this.maxHeight - this.minHeight);
+
+    // 标准滑动窗口：移除最左侧，新值从右侧进入
+    const newBars: number[] = [...this.bars];
+    newBars.shift();
+    newBars.push(barHeight);
     this.bars = newBars;
   }
 
   build() {
-    Row({ space: 3 }) {
-      ForEach(this.bars, (height: number, index: number) => {
-        Column() {
-          Blank()
-          Column()
-            .width(4)
-            .height(height)
-            .backgroundColor($r('app.color.primary_color'))
-            .borderRadius(2)
-            .animation({ duration: 80, curve: Curve.EaseOut })
+    Column() {
+      // 波形区域（居中展示）
+      Stack({ alignContent: Alignment.Center }) {
+        // 波形柱状图（垂直居中 → 上下对称）
+        Row({ space: 2 }) {
+          ForEach(this.bars, (item: number) => {
+            Column()
+              .width(2)
+              .height(item)
+              .backgroundColor(AudioWaveform.COLOR_BAR)
+              .borderRadius(1)
+          })
         }
-        .height(60)
-      })
+        .width('100%')
+        .height(this.maxHeight)
+        .alignItems(VerticalAlign.Center)
+
+        // 红色位置指示线（两端带圆点，向下延伸避免被声波遮挡）
+        Stack() {
+          Row()
+            .width(1.5)
+            .height(this.maxHeight + 2)
+            .backgroundColor(AudioWaveform.COLOR_INDICATOR)
+            .margin({ top: 3 })
+          Circle()
+            .width(5)
+            .height(5)
+            .fill(AudioWaveform.COLOR_INDICATOR)
+            .position({ x: 0.5, y: this.maxHeight + 3 })
+        }
+        .width(6)
+        .height(this.maxHeight + 10)
+      }
+      .width('100%')
+      .height(this.maxHeight)
     }
     .width('100%')
+    .height(this.maxHeight)
     .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center)
   }
 }

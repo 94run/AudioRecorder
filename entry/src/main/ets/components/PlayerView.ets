@@ -157,7 +157,7 @@ export struct PlayerView {
           Circle()
             .width(48)
             .height(48)
-            .fill($r('app.color.play_green'))
+            .fill(this.isPlaying ? $r('app.color.waveform_played') : $r('app.color.play_green'))
 
           if (this.isPlaying) {
             Image($r('app.media.zanting'))

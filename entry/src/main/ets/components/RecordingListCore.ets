@@ -146,11 +146,12 @@ export struct RecordingListCore {
     Row() {
       // 手表端显示"收听"（绿色），手机端显示"保存"（绿色）
       Button(DeviceUtils.shouldUseArcList() ? '收听' : '保存')
-        .width(80)
+        .width(60)
         .height('100%')
         .backgroundColor($r('app.color.play_green'))
         .fontColor(Color.White)
         .fontSize(14)
+        .borderRadius({topLeft:0,topRight:0,bottomLeft:0,bottomRight:0})
         .onClick(() => {
           if (DeviceUtils.shouldUseArcList()) {
             // 手表端：收听（跳转播放界面）
@@ -163,11 +164,12 @@ export struct RecordingListCore {
       
       // 删除按钮
       Button('删除')
-        .width(80)
+        .width(60)
         .height('100%')
         .backgroundColor($r('app.color.delete_red'))
         .fontColor(Color.White)
         .fontSize(14)
+        .borderRadius({topLeft:0,topRight: 65, bottomRight: 65, bottomLeft: 0})
         .onClick(() => {
           this.deleteRecording(recording);
         })
@@ -236,11 +238,20 @@ export struct RecordingListCore {
             .backgroundColor($r('app.color.button_background'))
           }
         }
+        .id('arcList')
         .space(LengthMetrics.px(10))
         .width('100%')
         .layoutWeight(1)
         .focusable(true)
+        .focusOnTouch(true)
         .defaultFocus(true)
+        .onAppear(()=>{
+          try {
+            this.getUIContext().getFocusController().requestFocus('arcList');
+          } catch (error) {
+            // TODO: Implement error handling.
+          }
+        })
       } else {
         List({ space: 8 }) {
           ForEach(this.recordingList, (recording: Recording) => {

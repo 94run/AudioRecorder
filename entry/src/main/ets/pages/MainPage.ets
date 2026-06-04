@@ -1,7 +1,7 @@
 import { router } from '@kit.ArkUI';
 import { abilityAccessCtrl, common, Permissions } from '@kit.AbilityKit';
 import { MicrophoneButton } from '../components/MicrophoneButton';
-import { RecordingListContent } from './RecordingListContent';
+import { RecordingListCore } from '../components/RecordingListCore';
 import { AudioRecorderManager } from '../utils/AudioRecorderManager';
 
 @Entry
@@ -98,7 +98,7 @@ struct MainPage {
           .hitTestBehavior(HitTestMode.Transparent)
 
           // 第二页：录音列表
-          RecordingListContent()
+          RecordingListCore({ showNavigation: false })
         }
         .index(this.currentSwiperIndex)
         .indicator(false)

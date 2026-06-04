@@ -5,13 +5,13 @@
         "name": "default",
         "type": "HarmonyOS",
         "material": {
-          "storeFile": "D:/Huawei/runfish.p12",
-          "storePassword": "0000001BE3C05736CF19F251D2F25E4138635015B729DC2A0E2F01AC9CAA614C74831C1E924B7062A1B55F",
+          "certpath": "C:\\Users\\043\\.ohos\\config\\default_AudioRecorder_P7iv7ES1Wbl9EHzKKM2kLc96E6tILkd9qtPBxkCq93o=.cer",
           "keyAlias": "debugKey",
-          "keyPassword": "0000001B708DCC0D0FA0D8DF9D76B8E748ABD2B7C725C40D8C2C27BA1E90B7A19939D1E778BBEAAF2E06EA",
+          "keyPassword": "0000001B155EF7489C7C07C363F18E2D61A0F9D763CC62E6C938EE2F2F0BDF057166FA1488AD5DDF7F2BC3",
+          "profile": "C:\\Users\\043\\.ohos\\config\\default_AudioRecorder_P7iv7ES1Wbl9EHzKKM2kLc96E6tILkd9qtPBxkCq93o=.p7b",
           "signAlg": "SHA256withECDSA",
-          "profile": "D:/Huawei/录音机Debug.p7b",
-          "certpath": "D:/Huawei/录音机.cer"
+          "storeFile": "C:\\Users\\043\\.ohos\\config\\default_AudioRecorder_P7iv7ES1Wbl9EHzKKM2kLc96E6tILkd9qtPBxkCq93o=.p12",
+          "storePassword": "0000001B5D176338456F4D0F0FDA0698010F06173B20EA12F83A0D077AAE255DC449C01A331BE97E1BF8A3"
         }
       }
     ],

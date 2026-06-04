@@ -7,16 +7,23 @@ export struct NavigationHeader {
   build() {
     Row({ space: 12 }) {
       if (this.showBack) {
-        Image($r('app.media.ic_arrow_left'))
-          .width(24)
-          .height(24)
-          .fillColor($r('app.color.text_primary'))
-          .onClick(() => {
-            this.onBack();
-          })
+        Stack({ alignContent: Alignment.Center }) {
+          Circle()
+            .width(64)
+            .height(64)
+            .fill($r('app.color.control_button_bg'))
+
+          Image($r('app.media.ic_arrow_left'))
+            .width(28)
+            .height(28)
+            .fillColor($r('app.color.text_primary'))
+        }
+        .onClick(() => {
+          this.onBack();
+        })
       } else {
         Blank()
-          .width(24)
+          .width(64)
       }
 
       Text(this.title)

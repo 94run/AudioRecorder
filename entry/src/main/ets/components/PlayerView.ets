@@ -82,34 +82,33 @@ export struct PlayerView {
   build(): void {
     Column({ space: 0 }) {
       // 返回按钮 + 文件名（跑马灯）
-      Stack({ alignContent: Alignment.TopStart }) {
-        Stack() {
+      Row({ space: 12 }) {
+        Stack({ alignContent: Alignment.Center }) {
           Circle()
-            .width(40)
-            .height(40)
+            .width(32)
+            .height(32)
             .fill($r('app.color.control_button_bg'))
 
           Image($r('app.media.ic_arrow_left'))
-            .width(20)
-            .height(20)
+            .width(14)
+            .height(14)
             .fillColor($r('app.color.text_primary'))
         }
-        .margin({ top: 40, left: 12 })
         .onClick(() => this.onBack())
 
         Text(this.recording.name.replace('recording_', '') || '录音')
           .fontSize(18)
           .fontColor($r('app.color.text_primary'))
           .fontWeight(FontWeight.Medium)
-          .width(280)
-          .textAlign(TextAlign.Center)
+          .flexGrow(1)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.MARQUEE })
           .marqueeOptions({ start: true, step: 3, loop: -1 })
-          .position({ x: 93, y: 46 })
+          .textAlign(TextAlign.Center)
       }
-      .width('100%')
+      .width('85%')
       .height(80)
+      .padding({ top: 30, left: 12, right: 12 })
 
       // 波形 + 当前时间
       Column({ space: 8 }) {
@@ -140,63 +139,56 @@ export struct PlayerView {
       .padding({ top: 8 })
 
       // 播放控制按钮
-      Row({ space: 24 }) {
-        Stack() {
+      Row({ space: 16 }) {
+        Stack({ alignContent: Alignment.Center }) {
           Circle()
-            .width(48)
-            .height(48)
+            .width(32)
+            .height(32)
             .fill($r('app.color.control_button_bg'))
 
-          Text('◀◀')
-            .fontSize(14)
-            .fontColor($r('app.color.text_primary'))
+          Image($r('app.media.houtui_15s'))
+            .width(16)
+            .height(16)
+            .fillColor($r('app.color.text_primary'))
         }
         .onClick(() => this.onSkipBackward())
 
-        Stack() {
+        Stack({ alignContent: Alignment.Center }) {
           Circle()
-            .width(70)
-            .height(70)
-            .fill($r('app.color.primary_color'))
+            .width(48)
+            .height(48)
+            .fill($r('app.color.play_green'))
 
           if (this.isPlaying) {
-            Row({ space: 5 }) {
-              Column()
-                .width(5)
-                .height(24)
-                .backgroundColor(Color.White)
-                .borderRadius(3)
-
-              Column()
-                .width(5)
-                .height(24)
-                .backgroundColor(Color.White)
-                .borderRadius(3)
-            }
+            Image($r('app.media.zanting'))
+              .width(22)
+              .height(22)
+              .fillColor(Color.White)
           } else {
-            Text('▶')
-              .fontSize(28)
-              .fontColor(Color.White)
-              .margin({ left: 3 })
+            Image($r('app.media.bofang'))
+              .width(22)
+              .height(22)
+              .fillColor(Color.White)
           }
         }
         .onClick(() => this.onPlayPause())
 
-        Stack() {
+        Stack({ alignContent: Alignment.Center }) {
           Circle()
-            .width(48)
-            .height(48)
+            .width(32)
+            .height(32)
             .fill($r('app.color.control_button_bg'))
 
-          Text('▶▶')
-            .fontSize(14)
-            .fontColor($r('app.color.text_primary'))
+          Image($r('app.media.qianjin_15s'))
+            .width(16)
+            .height(16)
+            .fillColor($r('app.color.text_primary'))
         }
         .onClick(() => this.onSkipForward())
       }
       .width('100%')
       .justifyContent(FlexAlign.Center)
-      .padding({ top: 24, bottom: 40 })
+      .padding({ top: 14, bottom: 40 })
     }
     .width('100%')
     .height('100%')

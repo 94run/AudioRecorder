@@ -10,20 +10,19 @@ export struct RecordingItem {
 
   build() {
     Row({ space: 12 }) {
-      Column({ space: 4 }) {
-        Image($r('app.media.ic_microphone'))
-          .width(24)
-          .height(24)
+      Stack({ alignContent: Alignment.Center }) {
+        Circle()
+          .width(36)
+          .height(36)
+          .fill($r('app.color.button_background'))
+
+        Image($r('app.media.luyin'))
+          .width(22)
+          .height(22)
           .fillColor($r('app.color.primary_color'))
       }
-      .width(48)
-      .height(48)
-      .backgroundColor($r('app.color.button_background'))
-      .borderRadius(12)
-      .justifyContent(FlexAlign.Center)
-      .alignItems(HorizontalAlign.Center)
 
-      Column({ space: 4 }) {
+      Column({ space: 10 }) {
         Text(this.recording.name.replace('recording_', '') || '录音')
           .fontSize(16)
           .fontColor($r('app.color.text_primary'))
@@ -41,9 +40,9 @@ export struct RecordingItem {
       }
       .flexGrow(1)
     }
-    .width('100%')
+    .width('95%')
     .height(DeviceUtils.shouldUseArcList() ? '100%' : 72)
-    .padding({ left: 16, right: 16 })
+    .padding({ left: 10, right: 10 })
     .borderRadius(DeviceUtils.shouldUseArcList() ? 65 : 0)
     .backgroundColor(this.isPressed ? $r('app.color.button_background') : 'transparent')
     .onTouch((event) => {

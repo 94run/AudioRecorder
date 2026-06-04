@@ -153,11 +153,11 @@ struct RecordingPage {
               this.stopRecording();
             })
         }
-        .width('100%')
+        .width('90%')
         .height(DeviceUtils.shouldUseArcList() ? 50 : 60)
         .justifyContent(FlexAlign.Center)
         .alignItems(VerticalAlign.Center)
-        .margin({ bottom: DeviceUtils.shouldUseArcList() ? 10 : 0 })
+        .margin({ bottom: DeviceUtils.shouldUseArcList() ? 30 : 0 }) // 手表端上移20px，避免icon被遮挡
       }
       .width('100%')
       .height('100%')

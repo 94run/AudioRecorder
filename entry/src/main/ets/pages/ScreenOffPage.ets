@@ -51,7 +51,7 @@ struct ScreenOffPage {
           .fill($r('app.color.primary_color'))
           .opacity(0.3)
 
-        Image($r('app.media.ic_microphone'))
+        Image($r('app.media.luyin'))
           .width(24)
           .height(24)
           .fillColor($r('app.color.primary_color'))

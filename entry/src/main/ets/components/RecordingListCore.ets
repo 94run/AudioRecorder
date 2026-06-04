@@ -1,4 +1,4 @@
-import { router, ArcList, ArcListItem, ComponentContent, LengthMetrics, UIContext } from '@kit.ArkUI';
+import { router, ArcList, ArcListItem, ArcListAttribute, ArcListItemAttribute, ComponentContent, LengthMetrics, UIContext } from '@kit.ArkUI';
 import { NavigationHeader } from '../components/NavigationHeader';
 import { RecordingItem } from '../components/RecordingItem';
 import { PreferencesManager } from '../utils/PreferencesManager';
@@ -239,6 +239,8 @@ export struct RecordingListCore {
         .space(LengthMetrics.px(10))
         .width('100%')
         .layoutWeight(1)
+        .focusable(true)
+        .defaultFocus(true)
       } else {
         List({ space: 8 }) {
           ForEach(this.recordingList, (recording: Recording) => {

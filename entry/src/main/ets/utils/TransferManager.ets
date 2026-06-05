@@ -132,23 +132,63 @@ export class TransferManager {
 
   /**
    * 获取设备局域网 IP 地址
+   * 注意：手表设备默认网络可能是蓝牙（通过手机共享），蓝牙网络的 linkAddresses 可能不包含可用 IPv4
+   * 因此需要遍历所有网络，优先选择 WiFi/以太网类型的网络
    */
   private async getLocalIpAddress(): Promise<string> {
-    let netHandle = await connection.getDefaultNet();
-    if (netHandle.netId === 0) {
-      throw new Error('无网络连接');
-    }
-    let props = await connection.getConnectionProperties(netHandle);
-    if (props.linkAddresses && props.linkAddresses.length > 0) {
-      // 取第一个 IPv4 地址
-      for (let i = 0; i < props.linkAddresses.length; i++) {
-        let addr = props.linkAddresses[i];
-        if (addr.address.family === 1) { // IPv4
-          return addr.address.address;
+    // 策略1：先尝试遍历所有网络，优先找 WiFi/以太网的 IPv4 地址
+    try {
+      const allNets = await connection.getAllNets();
+      if (allNets && allNets.length > 0) {
+        for (let i = 0; i < allNets.length; i++) {
+          const ip = await this.tryGetIpFromNetHandle(allNets[i]);
+          if (ip) {
+            console.info(`[TransferManager] 从网络${allNets[i].netId}获取到IP: ${ip}`);
+            return ip;
+          }
         }
       }
+    } catch (e) {
+      console.warn('[TransferManager] getAllNets 获取失败，回退到默认网络:', e);
     }
+
+    // 策略2：回退到 getDefaultNet（原有逻辑）
+    try {
+      const netHandle = await connection.getDefaultNet();
+      if (netHandle.netId === 0) {
+        throw new Error('无网络连接');
+      }
+      const ip = await this.tryGetIpFromNetHandle(netHandle);
+      if (ip) {
+        return ip;
+      }
+    } catch (e) {
+      console.error('[TransferManager] 获取默认网络失败:', e);
+    }
+
     throw new Error('未找到可用IP地址');
+  }
+
+  /**
+   * 从指定 NetHandle 尝试提取 IPv4 地址
+   */
+  private async tryGetIpFromNetHandle(netHandle: connection.NetHandle): Promise<string> {
+    try {
+      const props = await connection.getConnectionProperties(netHandle);
+      if (!props || !props.linkAddresses || props.linkAddresses.length === 0) {
+        return '';
+      }
+      for (let i = 0; i < props.linkAddresses.length; i++) {
+        const addr = props.linkAddresses[i].address;
+        // family: 1=IPv4, 2=IPv6；排除链路本地地址(169.254.x.x)
+        if (addr.family === 1 && addr.address && !addr.address.startsWith('169.254.')) {
+          return addr.address;
+        }
+      }
+    } catch (e) {
+      console.warn(`[TransferManager] 网络${netHandle.netId}获取属性失败:`, e);
+    }
+    return '';
   }
 
   /**

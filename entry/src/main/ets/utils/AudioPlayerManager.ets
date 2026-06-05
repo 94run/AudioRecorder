@@ -383,7 +383,6 @@ export class AudioPlayerManager {
       }
       AudioPlayerManager.currentFd = -1;
     }
-
     AudioPlayerManager.isInitialized = false;
   }
 }

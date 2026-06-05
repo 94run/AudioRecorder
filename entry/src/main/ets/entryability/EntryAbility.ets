@@ -42,5 +42,7 @@ export default class EntryAbility extends UIAbility {
 
   onBackground(): void {
     hilog.info(DOMAIN, 'AudioRecorder', '%{public}s', 'Ability onBackground');
+    // App 退后台时无条件关闭屏幕常亮，避免后台计时器在 setWindowKeepScreenOn(true) 状态下浪费手表电量
+    WindowManager.forceResetKeepScreenOn();
   }
 }

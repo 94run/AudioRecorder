@@ -1,6 +1,7 @@
-import { router, ArcList, ArcListItem, ArcListAttribute, ArcListItemAttribute, ComponentContent, LengthMetrics, UIContext } from '@kit.ArkUI';
+import { router, ArcList, ArcListItem, ComponentContent, LengthMetrics, UIContext } from '@kit.ArkUI';
 import { NavigationHeader } from '../components/NavigationHeader';
 import { RecordingItem } from '../components/RecordingItem';
+import { QrCodeDialog } from '../components/QrCodeDialog';
 import { PreferencesManager } from '../utils/PreferencesManager';
 import { CloudManager } from '../utils/CloudManager';
 import { FileManager } from '../utils/FileManager';
@@ -31,6 +32,9 @@ export struct RecordingListCore {
   @State userState: UserState = { loggedIn: false, accountName: '', avatar: '' };
   @StorageProp('topRectHeight') topRectHeight: number = 0;
   @StorageProp('bottomRectHeight') bottomRectHeight: number = 0;
+  // 二维码弹窗状态
+  @State showQrCode: boolean = false;
+  @State selectedRecording: Recording | null = null;
   private context: UIContext = this.getUIContext();
   // 是否显示导航头（在 Swiper 中使用时可以隐藏）
   showNavigation: boolean = true;
@@ -70,14 +74,10 @@ export struct RecordingListCore {
     });
   }
 
-  // 侧滑收听：直接跳转播放界面
-  onListenDirect(recording: Recording) {
-    router.pushUrl({
-      url: 'pages/RecordingDetail',
-      params: {
-        id: recording.id
-      }
-    });
+  // 显示二维码弹窗，扫码传输到手机
+  onTransferRecording(recording: Recording) {
+    this.selectedRecording = recording;
+    this.showQrCode = true;
   }
 
   async deleteRecording(recording: Recording) {
@@ -144,8 +144,8 @@ export struct RecordingListCore {
   @Builder
   swipeActionEnd(recording: Recording) {
     Row() {
-      // 手表端显示"收听"（绿色），手机端显示"保存"（绿色）
-      Button(DeviceUtils.shouldUseArcList() ? '收听' : '保存')
+      // 手表端显示"传到手机"（绿色），手机端显示"保存"（绿色）
+      Button(DeviceUtils.shouldUseArcList() ? '分享' : '保存')
         .width(60)
         .height('100%')
         .backgroundColor($r('app.color.play_green'))
@@ -153,13 +153,14 @@ export struct RecordingListCore {
         .fontSize(14)
         .borderRadius({topLeft:0,topRight:0,bottomLeft:0,bottomRight:0})
         .onClick(() => {
-          if (DeviceUtils.shouldUseArcList()) {
-            // 手表端：收听（跳转播放界面）
-            this.onListenDirect(recording);
-          } else {
-            // 手机端：保存
-            this.saveRecording(recording);
-          }
+          this.onTransferRecording(recording);
+          // if (DeviceUtils.shouldUseArcList()) {
+          //   // 手表端：碰一碰传到手机
+          //
+          // } else {
+          //   // 手机端：保存
+          //   this.saveRecording(recording);
+          // }
         })
       
       // 删除按钮
@@ -181,7 +182,9 @@ export struct RecordingListCore {
   }
 
   build() {
-    Column({ space: 0 }) {
+    Stack({ alignContent: Alignment.Center }) {
+      // 主内容
+      Column({ space: 0 }) {
       // 固定标题区域（手机/平板显示，手表隐藏）
       // 在 Swiper 中使用时可以通过 showNavigation 控制是否显示
       if (!DeviceUtils.shouldUseArcList() && this.showNavigation) {
@@ -294,5 +297,19 @@ export struct RecordingListCore {
     .height('100%')
     .padding({ top: this.getUIContext().px2vp(this.topRectHeight), bottom: this.getUIContext().px2vp(this.bottomRectHeight) })
     .backgroundColor($r('app.color.background'))
+
+    // 二维码下载弹窗（覆盖层）
+    if (this.showQrCode) {
+      QrCodeDialog({
+        visible: this.showQrCode,
+        recording: this.selectedRecording,
+        onClose: () => {
+          this.showQrCode = false;
+        }
+      })
+    }
+  }
+  .width('100%')
+  .height('100%')
   }
 }

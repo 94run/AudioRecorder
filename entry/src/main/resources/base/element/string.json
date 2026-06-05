@@ -121,6 +121,18 @@
       "value": "需要后台运行权限以支持后台录音"
     },
     {
+      "name": "permission_nearlink",
+      "value": "需要网络权限以传输录音文件到手机"
+    },
+    {
+      "name": "permission_internet",
+      "value": "需要网络权限以启动文件下载服务"
+    },
+    {
+      "name": "permission_network_info",
+      "value": "需要获取网络信息以确定设备地址"
+    },
+    {
       "name": "text_speed",
       "value": "倍速"
     },

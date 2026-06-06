@@ -6,11 +6,11 @@ import type { Recording } from '../data/models';
  *
  * UI 状态机：
  *   STARTING / WAITING       → 加载动画
- *   WAITING + URL 就绪      → 显示二维码（等待手机扫码）
- *   READY_TO_DOWNLOAD       → 圆形进度图（手机已连接，等待用户点击下载）
- *   TRANSFERRING            → 圆形进度图（实时百分比 + 蓝色环 #2D7DFF）
- *   SUCCESS                 → 圆形进度图（100% + 绿色环 #22C55E）
- *   FAILED                  → 圆形进度图（红色环 #FF4D4F + 取消提示）
+ *   WAITING + URL 就绪       → 显示二维码（等待手机扫码）
+ *   TRANSFERRING             → 圆形进度图（实时百分比 + 蓝色环 #2D7DFF）
+ *   SUCCESS                  → 圆形进度图（100% + 绿色环 #22C55E）
+ *   FAILED                   → 圆形进度图（红色环 #FF4D4F + 取消提示）
+ *   TIMEOUT                  → 圆形进度图（红色环 #FF4D4F + 1分钟无扫码提示）
  *
  * 设计规范（来自设计稿）：
  *   - 圆形进度图尺寸：width=140, height=140（严格）
@@ -44,6 +44,7 @@ export struct QrCodeDialog {
   @Local animatedPercent: number = 0;          // 驱动 Progress 动画的目标值
   @Local fileName: string = '';
   @Local lastUpdateTime: number = 0;           // 节流：避免 1 帧内多次更新
+  @Local isClosing: boolean = false;           // 防重入：避免多次点击触发多次关闭
 
   aboutToAppear(): void {
     if (this.visible && this.recording) {
@@ -147,18 +148,42 @@ export struct QrCodeDialog {
   }
 
   async closeDialog(): Promise<void> {
-    await this.stopAndCleanup();
-    this.onClose();
-    this.resetState();
+    // 防重入：避免用户连点/双击触发多次 stopServer 和 onClose
+    if (this.isClosing) {
+      return;
+    }
+    this.isClosing = true;
+    try {
+      await this.stopAndCleanup();
+      this.onClose();
+      this.resetState();
+    } finally {
+      this.isClosing = false;
+    }
+  }
+
+  /**
+   * 是否为"任务结束"状态
+   * 仅这 3 种状态支持点击屏幕中心返回录音列表：
+   *   - SUCCESS   → 传输完成
+   *   - FAILED    → 传输失败 / 浏览器取消下载
+   *   - TIMEOUT   → 1 分钟内无人扫码，提示用户重新分享
+   * 其他状态（STARTING / WAITING / TRANSFERRING）点击不响应，
+   * 防止误操作中断传输流程
+   */
+  private isTerminalState(): boolean {
+    return this.currentState === TransferState.SUCCESS
+      || this.currentState === TransferState.FAILED
+      || this.currentState === TransferState.TIMEOUT;
   }
 
   // ==================== 视觉计算 ====================
 
   private shouldShowProgressRing(): boolean {
-    return this.currentState === TransferState.READY_TO_DOWNLOAD
-      || this.currentState === TransferState.TRANSFERRING
+    return this.currentState === TransferState.TRANSFERRING
       || this.currentState === TransferState.SUCCESS
-      || this.currentState === TransferState.FAILED;
+      || this.currentState === TransferState.FAILED
+      || this.currentState === TransferState.TIMEOUT;
   }
 
   /** 进度环主色（前景填充色） */
@@ -169,8 +194,8 @@ export struct QrCodeDialog {
       case TransferState.SUCCESS:
         return COLOR_COMPLETE;
       case TransferState.FAILED:
+      case TransferState.TIMEOUT:
         return COLOR_CANCELLED;
-      case TransferState.READY_TO_DOWNLOAD:
       default:
         return COLOR_DEFAULT;
     }
@@ -185,14 +210,14 @@ export struct QrCodeDialog {
   /** 环形中心的状态描述（位于标题正下方） */
   private getCenterStatusText(): string {
     switch (this.currentState) {
-      case TransferState.READY_TO_DOWNLOAD:
-        return '请在浏览器\n点击下载！';
       case TransferState.TRANSFERRING:
         return '下载中';
       case TransferState.SUCCESS:
         return '下载完成';
       case TransferState.FAILED:
-        return '浏览器已经\n取消下载！';
+        return '浏览器已\n取消下载！';
+      case TransferState.TIMEOUT:
+        return '扫码超时\n请重新分享！';
       default:
         return '';
     }
@@ -218,16 +243,17 @@ export struct QrCodeDialog {
       .backgroundColor($r('app.color.button_background'))
       .justifyContent(FlexAlign.Center)
       .alignItems(HorizontalAlign.Center)
-      // 点击空白区域关闭
-      .onClick(() => {
-        this.closeDialog();
-      })
+      // 注意：外层 Column 不再注册全局 onClick
+      // 关闭行为下沉到 ProgressRingView 中，仅在终止状态（SUCCESS/FAILED）响应点击
+      // 防止 STARTING/WAITING/TRANSFERRING 阶段被误触关闭
     }
   }
 
   /**
    * 圆形下载进度图
-   * 布局：标题(正上方) + 140x140 圆环（内部含状态文字 + 可选百分比）
+   * 布局：标题(正上方) + 140x140 圆环（内部含状态文字 + 可选百分比）+ 终止状态提示
+   *
+   * 交互：仅在 SUCCESS / FAILED 状态下点击屏幕（任意位置）触发 closeDialog
    */
   @Builder
   ProgressRingView() {
@@ -258,20 +284,20 @@ export struct QrCodeDialog {
         // 环形中心文字（状态 + 可选百分比）
         Column({ space: 4 }) {
           Text(this.getCenterStatusText())
-            .fontSize(13)
+            .fontSize(16)
             .fontColor(Color.White)
             .fontWeight(FontWeight.Regular)
             .textAlign(TextAlign.Center)
             .maxLines(2)
-            .lineHeight(16)
+            .lineHeight(32)
 
           if (this.shouldShowPercent()) {
             Text(`${this.percent}%`)
-              .fontSize(20)
+              .fontSize(24)
               .fontColor(this.getRingColor())
               .fontWeight(FontWeight.Bold)
               .textAlign(TextAlign.Center)
-              .margin({ top: 2 })
+              .margin({ top: 4 })
           }
         }
         .alignItems(HorizontalAlign.Center)
@@ -280,11 +306,27 @@ export struct QrCodeDialog {
       }
       .width(160)
       .height(160)
+
+      // 终止状态：显示"点击屏幕返回"提示，给用户明确的操作引导
+      if (this.isTerminalState()) {
+        Text('点击屏幕返回')
+          .fontSize(12)
+          .fontColor($r('app.color.text_secondary'))
+          .textAlign(TextAlign.Center)
+          .margin({ top: -12 })
+          .animation({ duration: 200, curve: Curve.EaseIn })
+      }
     }
     .width('100%')
     .alignItems(HorizontalAlign.Center)
-    // 禁止子元素点击穿透到外层关闭
-    .onClick(() => {})
+    // 关键交互：仅在终止状态响应点击
+    // 进行中状态（TRANSFERRING）点击无效，
+    // 防止用户误触中断 100MB 大文件传输
+    .onClick(() => {
+      if (this.isTerminalState()) {
+        this.closeDialog();
+      }
+    })
   }
 
   /**
@@ -325,7 +367,7 @@ export struct QrCodeDialog {
     }
     .width('100%')
     .alignItems(HorizontalAlign.Center)
-    .onClick(() => {})
+    // WAITING 状态不响应点击（用户应在手机上操作）
   }
 
   /**
@@ -354,6 +396,6 @@ export struct QrCodeDialog {
     }
     .width('100%')
     .alignItems(HorizontalAlign.Center)
-    .onClick(() => {})
+    // STARTING 状态不响应点击（IP 获取中，避免中断）
   }
 }

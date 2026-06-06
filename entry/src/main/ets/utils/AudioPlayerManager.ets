@@ -181,15 +181,17 @@ export class AudioPlayerManager {
     if (AudioPlayerManager.durationUpdateInterval) {
       return;
     }
-    
+
+    // 100ms = 10Hz 更新频率，与振幅包络采样率匹配
+    // 使用浮点秒（毫秒精度）而非整数秒，避免 1s 跳变导致波形"幻灯片式"滚动
     AudioPlayerManager.durationUpdateInterval = setInterval(() => {
       if (AudioPlayerManager.avPlayer && AudioPlayerManager.avPlayer.state === 'playing') {
-        AudioPlayerManager.currentTime = Math.floor(AudioPlayerManager.avPlayer.currentTime / 1000);
+        AudioPlayerManager.currentTime = AudioPlayerManager.avPlayer.currentTime / 1000;
         if (AudioPlayerManager.onTimeUpdate) {
           AudioPlayerManager.onTimeUpdate(AudioPlayerManager.currentTime);
         }
       }
-    }, 500);
+    }, 100);
   }
 
   private static stopTimeUpdate(): void {
@@ -255,7 +257,7 @@ export class AudioPlayerManager {
       await AudioPlayerManager.avPlayer.play();
       hilog.info(DOMAIN, TAG, 'Succeeded in playing');
       AudioPlayerManager.startTimeUpdate();
-      AudioPlayerManager.startAmplitudePolling();  // 启动振幅轮询（与录制一致）
+      // 播放模式波形直接基于 recordedAmplitudes 还原，不再需要振幅轮询
     } catch (err) {
       const e = err as BusinessError;
       hilog.error(DOMAIN, TAG, 'Failed to play, error message is : %{public}s', e.message);
@@ -272,7 +274,6 @@ export class AudioPlayerManager {
       await AudioPlayerManager.avPlayer.pause();
       hilog.info(DOMAIN, TAG, 'Succeeded in pausing');
       AudioPlayerManager.stopTimeUpdate();
-      AudioPlayerManager.stopAmplitudePolling();  // 暂停时停止振幅轮询
     } catch (err) {
       const e = err as BusinessError;
       hilog.error(DOMAIN, TAG, 'Failed to pause, error message is : %{public}s', e.message);
@@ -350,7 +351,6 @@ export class AudioPlayerManager {
       await AudioPlayerManager.avPlayer.stop();
       hilog.info(DOMAIN, TAG, 'Succeeded in stopping');
       AudioPlayerManager.stopTimeUpdate();
-      AudioPlayerManager.stopAmplitudePolling();  // 停止时停止振幅轮询
       AudioPlayerManager.currentTime = 0;
     } catch (err) {
       const e = err as BusinessError;
@@ -361,7 +361,6 @@ export class AudioPlayerManager {
   static async releasePlayer(): Promise<void> {
     hilog.info(DOMAIN, TAG, 'releasePlayer called');
     AudioPlayerManager.stopTimeUpdate();
-    AudioPlayerManager.stopAmplitudePolling();  // 释放时停止振幅轮询
 
     if (AudioPlayerManager.avPlayer) {
       try {

@@ -9,16 +9,16 @@ export struct RecordingItem {
   @State isPressed: boolean = false;
 
   build() {
-    Row({ space: 12 }) {
+    Row({ space: 4 }) {
       Stack({ alignContent: Alignment.Center }) {
         Circle()
-          .width(36)
-          .height(36)
+          .width(24)
+          .height(24)
           .fill($r('app.color.button_background'))
 
         Image($r('app.media.luyin'))
-          .width(22)
-          .height(22)
+          .width(14)
+          .height(14)
           .fillColor($r('app.color.primary_color'))
       }
 
@@ -42,7 +42,7 @@ export struct RecordingItem {
     }
     .width('95%')
     .height(DeviceUtils.shouldUseArcList() ? '100%' : 72)
-    .padding({ left: 10, right: 10 })
+    .padding({ left: 4, right: 8 })
     .borderRadius(DeviceUtils.shouldUseArcList() ? 65 : 0)
     .backgroundColor(this.isPressed ? $r('app.color.button_background') : 'transparent')
     .onTouch((event) => {

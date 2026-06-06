@@ -40,9 +40,18 @@ struct RecordingPage {
   }
 
   updateDuration() {
-    const mins = Math.floor(this.duration / 60);
-    const secs = this.duration % 60;
-    this.formattedDuration = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    const totalSeconds: number = this.duration;
+    const hours: number = Math.floor(totalSeconds / 3600);
+    const mins: number = Math.floor((totalSeconds % 3600) / 60);
+    const secs: number = totalSeconds % 60;
+    // 超过 60 分钟（3600s）时切换为 H:MM:SS 格式
+    if (hours > 0) {
+      this.formattedDuration =
+        `${hours}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    } else {
+      this.formattedDuration =
+        `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
   }
 
   async pauseRecording() {
@@ -106,21 +115,23 @@ struct RecordingPage {
       // 主内容区域
       Column({ space: 0 }) {
         // 中间内容区域 - 声波和时间
-        Column({ space: 20 }) {
+        // 顶部留白小于底部留白，使波形整体向下偏移，比例更协调
+        Column({ space: 16 }) {
           // 实时波形
           AudioWaveform({ currentVolume: this.isPaused ? 0 : this.currentVolume })
 
           // 录音时长
           Text(this.formattedDuration)
-            .fontSize(DeviceUtils.shouldUseArcList() ? 36 : 42)
+            .fontSize(DeviceUtils.shouldUseArcList() ? 24 : 28)
             .fontColor($r('app.color.text_primary'))
             .fontWeight(FontWeight.Lighter)
             .opacity(this.isPaused ? 0.6 : 1)
         }
         .width('100%')
         .layoutWeight(1)
-        .justifyContent(FlexAlign.Center)
+        .justifyContent(FlexAlign.Start)
         .alignItems(HorizontalAlign.Center)
+        .padding({ top: DeviceUtils.shouldUseArcList() ? 30 : 60 })
 
         // 底部按钮区域
         Row({ space: 12 }) {

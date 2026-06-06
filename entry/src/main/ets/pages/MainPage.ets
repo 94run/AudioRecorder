@@ -45,21 +45,33 @@ struct MainPage {
   }
 
   async onStartRecording() {
-    const hasPermission = await this.checkMicrophonePermission();
-    if (!hasPermission) {
-      const granted = await this.requestMicrophonePermission();
-      if (!granted) {
-        console.error('Microphone permission denied');
-        return;
-      }
-    }
+    // 1. 立即触发页面跳转（非阻塞），确保点击后 <100ms 内进入录音页面
+    const navPromise = router.pushUrl({ url: 'pages/RecordingPage' });
 
     try {
+      // 2. 权限检查（已授权时仅需 ~10-30ms）
+      const hasPermission = await this.checkMicrophonePermission();
+      if (!hasPermission) {
+        const granted = await this.requestMicrophonePermission();
+        if (!granted) {
+          console.error('Microphone permission denied');
+          await navPromise;
+          router.back();
+          return;
+        }
+      }
+
+      // 3. 启动录音（在导航过程中并行进行）
       await AudioRecorderManager.startRecording();
-      // 跳转到录音页面
-      router.pushUrl({ url: 'pages/RecordingPage' });
+      await navPromise;
     } catch (err) {
       console.error('Failed to start recording:', err);
+      try {
+        await navPromise;
+      } catch (e) {
+        // 忽略导航错误
+      }
+      router.back();
     }
   }
 

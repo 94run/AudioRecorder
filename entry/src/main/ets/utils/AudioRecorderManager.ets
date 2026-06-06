@@ -30,6 +30,10 @@ export class AudioRecorderManager {
   private static currentFilePath = '';
   private static currentFd: number = -1;
   private static context: common.UIAbilityContext | null = null;
+  // 录制时累积的振幅包络，按 SAMPLE_DIVIDER 抽样后约 10Hz
+  private static recordedAmplitudes: number[] = [];
+  private static amplitudeSampleCounter: number = 0;
+  private static readonly SAMPLE_DIVIDER: number = 3;
 
   /**
    * 设置上下文（用于申请长时任务）
@@ -182,20 +186,35 @@ export class AudioRecorderManager {
         }
       }, 1000);
 
-      // 11. 启动振幅轮询（60ms 间隔，实现流畅的实时音波）
+      // 10.5 重置振幅采样状态（新录音开始）
+      AudioRecorderManager.recordedAmplitudes = [];
+      AudioRecorderManager.amplitudeSampleCounter = 0;
+
+      // 11. 启动振幅轮询（30ms 间隔，使用平方根曲线放大低声压，使波形对小声更敏感）
       AudioRecorderManager.amplitudeInterval = setInterval(() => {
         if (AudioRecorderManager.avRecorder && AudioRecorderManager.isRecording && !AudioRecorderManager.isPaused) {
           AudioRecorderManager.avRecorder.getAudioCapturerMaxAmplitude().then((amplitude: number) => {
             if (AudioRecorderManager.onVolumeUpdate) {
-              // amplitude 范围 0-32768，归一化到 0-100
-              const normalizedVolume = Math.min(100, (amplitude / 32768) * 100);
+              // amplitude 范围 0-32768，使用 sqrt 曲线归一化到 0-100：
+              // 线性归一化时普通说话（振幅 3k-8k）只映射到 9-24%，柱高不明显；
+              // sqrt 后映射到 30-49%，波峰清晰可见。
+              const rawRatio: number = amplitude / 32768;
+              const amplified: number = Math.sqrt(rawRatio);
+              const normalizedVolume: number = Math.min(100, amplified * 100);
               AudioRecorderManager.onVolumeUpdate(normalizedVolume);
+
+              // 抽样保存到 recordedAmplitudes（每 SAMPLE_DIVIDER 次保存一次，约 10Hz），
+              // 供播放时基于真实数据回放"过去+未来 5 秒"波形。
+              AudioRecorderManager.amplitudeSampleCounter++;
+              if (AudioRecorderManager.amplitudeSampleCounter % AudioRecorderManager.SAMPLE_DIVIDER === 0) {
+                AudioRecorderManager.recordedAmplitudes.push(normalizedVolume);
+              }
             }
           }).catch((err: BusinessError) => {
             hilog.warn(DOMAIN, TAG, 'Failed to get amplitude: %{public}s', JSON.stringify(err));
           });
         }
-      }, 60);
+      }, 30);
 
       hilog.info(DOMAIN, TAG, 'Recording started successfully');
       return filePath;
@@ -269,12 +288,16 @@ export class AudioRecorderManager {
         filePath: AudioRecorderManager.currentFilePath,
         createdAt: new Date().toISOString(),
         uploaded: false,
-        size: fileSize
+        size: fileSize,
+        // 附加本次录音的振幅包络（约 10Hz），供播放时还原波形
+        amplitudes: AudioRecorderManager.recordedAmplitudes.slice()
       };
 
       AudioRecorderManager.isRecording = false;
       AudioRecorderManager.isPaused = false;
       AudioRecorderManager.duration = 0;
+      AudioRecorderManager.recordedAmplitudes = [];
+      AudioRecorderManager.amplitudeSampleCounter = 0;
 
       hilog.info(DOMAIN, TAG, 'Recording stopped, size: %{public}d', fileSize);
       return recording;
@@ -346,19 +369,27 @@ export class AudioRecorderManager {
         }
       }, 1000);
 
-      // 恢复振幅轮询
+      // 恢复振幅轮询（30ms 间隔，sqrt 曲线放大低声压）
       AudioRecorderManager.amplitudeInterval = setInterval(() => {
         if (AudioRecorderManager.avRecorder && AudioRecorderManager.isRecording && !AudioRecorderManager.isPaused) {
           AudioRecorderManager.avRecorder.getAudioCapturerMaxAmplitude().then((amplitude: number) => {
             if (AudioRecorderManager.onVolumeUpdate) {
-              const normalizedVolume = Math.min(100, (amplitude / 32768) * 100);
+              const rawRatio: number = amplitude / 32768;
+              const amplified: number = Math.sqrt(rawRatio);
+              const normalizedVolume: number = Math.min(100, amplified * 100);
               AudioRecorderManager.onVolumeUpdate(normalizedVolume);
+
+              // 同样抽样记录到 recordedAmplitudes（恢复后继续累计）
+              AudioRecorderManager.amplitudeSampleCounter++;
+              if (AudioRecorderManager.amplitudeSampleCounter % AudioRecorderManager.SAMPLE_DIVIDER === 0) {
+                AudioRecorderManager.recordedAmplitudes.push(normalizedVolume);
+              }
             }
           }).catch((err: BusinessError) => {
             hilog.warn(DOMAIN, TAG, 'Failed to get amplitude: %{public}s', JSON.stringify(err));
           });
         }
-      }, 60);
+      }, 30);
     } catch (err) {
       hilog.error(DOMAIN, TAG, 'Failed to resume recording: %{public}s', JSON.stringify(err));
     }

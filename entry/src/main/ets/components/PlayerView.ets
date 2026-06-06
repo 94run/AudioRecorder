@@ -10,7 +10,6 @@ export struct PlayerView {
   @State isPlaying: boolean = false;
   @State currentTime: number = 0;
   @State totalDuration: number = 0;
-  @State currentVolume: number = 0;
   private readonly skipSeconds: number = 15;
 
   aboutToAppear(): void {
@@ -18,7 +17,6 @@ export struct PlayerView {
   }
 
   aboutToDisappear(): void {
-    AudioPlayerManager.setOnAmplitudeUpdate(null);
     AudioPlayerManager.releasePlayer();
   }
 
@@ -32,26 +30,11 @@ export struct PlayerView {
 
       AudioPlayerManager.setOnStateChange((playing: boolean) => {
         this.isPlaying = playing;
-        if (!playing) {
-          this.currentVolume = 0;
-        }
       });
 
       AudioPlayerManager.setOnPlayComplete(() => {
         this.isPlaying = false;
         this.currentTime = this.totalDuration;
-        this.currentVolume = 0;
-      });
-
-      // 监听播放振幅更新，归一化到 0-100 供波形组件使用
-      // amplitudeUpdate 返回 double[]（API 13+/Native C: OH_AVPlayerOnAmplitudeUpdateCallback）
-      // 每个元素为对应声道的归一化电平值，范围约 0.0 ~ 1.0
-      AudioPlayerManager.setOnAmplitudeUpdate((amplitudes: number[]) => {
-        if (amplitudes.length > 0) {
-          // double 类型，范围约 0.0~1.0，直接乘以 100 映射到 0-100
-          const raw = Math.abs(amplitudes[0]);
-          this.currentVolume = Math.min(100, Math.max(0, raw * 100));
-        }
       });
 
       this.totalDuration = AudioPlayerManager.getTotalDuration();
@@ -114,8 +97,16 @@ export struct PlayerView {
       .padding({ top: 30, left: 12, right: 12 })
 
       // 实时波形 + 当前时间
+      // 播放模式：基于录音时记录的振幅包络，
+      // 左侧显示已播放的历史，右侧显示未来 5 秒的预测波形
+      // duration 用于在 AudioWaveform 内部反推真实采样率
       Column({ space: 8 }) {
-        AudioWaveform({ currentVolume: this.isPlaying ? this.currentVolume : 0 })
+        AudioWaveform({
+          mode: 'playback',
+          amplitudes: this.recording.amplitudes,
+          currentPosition: this.currentTime,
+          duration: this.recording.duration
+        })
           .width('85%')
 
         Text(FileManager.formatDuration(this.currentTime))
@@ -126,6 +117,7 @@ export struct PlayerView {
       }
       .width('100%')
       .padding({ top: 8 })
+      .margin({ top: -10 })  // 波形区域上移 10vp，避开顶部拥挤并对齐控制按钮
 
       // 播放控制按钮
       Row({ space: 16 }) {
@@ -178,6 +170,7 @@ export struct PlayerView {
       .width('100%')
       .justifyContent(FlexAlign.Center)
       .padding({ top: 14, bottom: 40 })
+      .margin({ top: -10 })  // 控制按钮上移 10vp，避开系统导航条/手势条遮挡
     }
     .width('100%')
     .height('100%')

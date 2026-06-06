@@ -73,8 +73,19 @@ export class FileManager {
   }
 
   static formatDuration(seconds: number): string {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
+    // 先取整再计算，兼容浮点秒（如播放模式 12.345s）和整数秒
+    const totalSecs = Math.floor(seconds);
+    if (totalSecs >= 3600) {
+      // 1 小时及以上：H:MM:SS（H 不补零，MM/SS 补零）
+      // 例：3600 → "1:00:00"；7325 → "2:02:05"
+      const hours = Math.floor(totalSecs / 3600);
+      const mins = Math.floor((totalSecs % 3600) / 60);
+      const secs = totalSecs % 60;
+      return `${hours}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+    // 1 小时以下：MM:SS（向后兼容）
+    const mins = Math.floor(totalSecs / 60);
+    const secs = totalSecs % 60;
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   }
 

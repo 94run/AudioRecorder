@@ -28,11 +28,13 @@ export struct MicrophoneButton {
           })
       )
       .onClick(() => {
+        // 立即触发回调，避免 setTimeout 100ms 延迟
+        this.onButtonClick();
+        // 视觉反馈独立于回调，使用更短的回弹时间
         this.isPressed = true;
         setTimeout(() => {
           this.isPressed = false;
-          this.onButtonClick();
-        }, 100);
+        }, 80);
       })
     }
   }

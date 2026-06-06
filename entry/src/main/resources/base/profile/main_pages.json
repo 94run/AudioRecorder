@@ -6,6 +6,7 @@
     "pages/CloudLogin",
     "pages/RecordingPage",
     "pages/ScreenOffPage",
-    "pages/RecordingDetail"
+    "pages/RecordingDetail",
+    "pages/QrCodeShare"
   ]
 }

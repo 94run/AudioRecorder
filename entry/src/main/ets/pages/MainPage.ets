@@ -11,6 +11,8 @@ struct MainPage {
   private swiperController: SwiperController = new SwiperController();
   @StorageProp('topRectHeight') topRectHeight: number = 0;
   @StorageProp('bottomRectHeight') bottomRectHeight: number = 0;
+  // 二维码弹窗是否可见（由 RecordingListCore 通过 AppStorage 同步过来）
+  @StorageLink('qrDialogVisible') qrDialogVisible: boolean = false;
 
   aboutToAppear() {
     // 设置 AudioRecorderManager 上下文（用于申请长时任务）
@@ -117,6 +119,8 @@ struct MainPage {
         .loop(false)
         .duration(300)
         .curve(Curve.EaseOut)
+        // 弹窗打开时禁用 Swiper 侧滑，避免被 Swiper 抢走右滑手势跳到录音页
+        .enabled(!this.qrDialogVisible)
         .onChange((index: number) => {
           this.currentSwiperIndex = index;
         })

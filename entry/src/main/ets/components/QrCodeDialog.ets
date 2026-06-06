@@ -239,13 +239,14 @@ export struct QrCodeDialog {
       .width('100%')
       .height('100%')
       .padding(20)
-      .borderRadius(24)
       .backgroundColor($r('app.color.button_background'))
       .justifyContent(FlexAlign.Center)
       .alignItems(HorizontalAlign.Center)
       // 注意：外层 Column 不再注册全局 onClick
       // 关闭行为下沉到 ProgressRingView 中，仅在终止状态（SUCCESS/FAILED）响应点击
       // 防止 STARTING/WAITING/TRANSFERRING 阶段被误触关闭
+      // 返回上层路由由外层 QrCodeShare 页通过系统 back 手势 / onClose 统一处理，
+      // 这里不再注册自定义 PanGesture，避免与手表系统 back（右滑）冲突导致退出应用
     }
   }
 

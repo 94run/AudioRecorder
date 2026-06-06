@@ -1,7 +1,6 @@
 import { router, ArcList, ArcListItem, ComponentContent, LengthMetrics, UIContext } from '@kit.ArkUI';
 import { NavigationHeader } from '../components/NavigationHeader';
 import { RecordingItem } from '../components/RecordingItem';
-import { QrCodeDialog } from '../components/QrCodeDialog';
 import { PreferencesManager } from '../utils/PreferencesManager';
 import { CloudManager } from '../utils/CloudManager';
 import { FileManager } from '../utils/FileManager';
@@ -32,9 +31,6 @@ export struct RecordingListCore {
   @State userState: UserState = { loggedIn: false, accountName: '', avatar: '' };
   @StorageProp('topRectHeight') topRectHeight: number = 0;
   @StorageProp('bottomRectHeight') bottomRectHeight: number = 0;
-  // 二维码弹窗状态
-  @State showQrCode: boolean = false;
-  @State selectedRecording: Recording | null = null;
   private context: UIContext = this.getUIContext();
   // 是否显示导航头（在 Swiper 中使用时可以隐藏）
   showNavigation: boolean = true;
@@ -74,10 +70,16 @@ export struct RecordingListCore {
     });
   }
 
-  // 显示二维码弹窗，扫码传输到手机
+  // 跳转到二维码分享页（独立路由）
+  // 选用独立路由的原因：手表端"右滑"是系统 back 手势，
+  // 用 Dialog + 自定义 PanGesture 会与系统 back 冲突导致直接退出应用。
   onTransferRecording(recording: Recording) {
-    this.selectedRecording = recording;
-    this.showQrCode = true;
+    router.pushUrl({
+      url: 'pages/QrCodeShare',
+      params: {
+        recording: recording
+      }
+    });
   }
 
   async deleteRecording(recording: Recording) {
@@ -298,17 +300,6 @@ export struct RecordingListCore {
     .height('100%')
     .padding({ top: this.getUIContext().px2vp(this.topRectHeight), bottom: this.getUIContext().px2vp(this.bottomRectHeight) })
     .backgroundColor($r('app.color.background'))
-
-    // 二维码下载弹窗（覆盖层）
-    if (this.showQrCode) {
-      QrCodeDialog({
-        visible: this.showQrCode,
-        recording: this.selectedRecording,
-        onClose: () => {
-          this.showQrCode = false;
-        }
-      })
-    }
   }
   .width('100%')
   .height('100%')

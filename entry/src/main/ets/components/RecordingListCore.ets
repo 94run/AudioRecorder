@@ -214,6 +214,7 @@ export struct RecordingListCore {
             .width('90%')
             .height('130px')
             .backgroundColor($r('app.color.button_background'))
+            .clip(true)
             .swipeAction({
               end: {
                 builder: () => {

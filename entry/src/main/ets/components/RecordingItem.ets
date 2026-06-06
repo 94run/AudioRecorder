@@ -44,6 +44,7 @@ export struct RecordingItem {
     .height(DeviceUtils.shouldUseArcList() ? '100%' : 72)
     .padding({ left: 4, right: 8 })
     .borderRadius(DeviceUtils.shouldUseArcList() ? 65 : 0)
+    .clip(DeviceUtils.shouldUseArcList())
     .backgroundColor(this.isPressed ? $r('app.color.button_background') : 'transparent')
     .onTouch((event) => {
       if (event.type === TouchType.Down) {

@@ -90,3 +90,6 @@
 - AVRecorder / AVPlayer 音频录制与播放
 - backgroundTaskManager 后台长时任务
 - TCP Socket 局域网文件传输
+## 下载
+
+前往 [Releases 页面](https://gitcode.com/fr9527/AudioRecorder/releases) 下载最新版本的 hap 包。

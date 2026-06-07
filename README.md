@@ -1,5 +1,7 @@
 # AudioRecorder
 
+本项目基于 [GNU Affero General Public License v3.0](LICENSE) 开源。
+
 ## 项目背景
 
 去年入手了 Watch5，发现没有一个专业的录音 app 可以用。自带的录音入口藏在备忘录里，单次只能录 5 分钟，会议开到一半就被掐断，实在鸡肋。应用市场里也翻了一圈，没找到能用的第三方录音软件。于是决定自己动手，基于 HarmonyOS NEXT 写了这个录音 App。需求很朴素：

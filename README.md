@@ -92,6 +92,15 @@
 - AVRecorder / AVPlayer 音频录制与播放
 - backgroundTaskManager 后台长时任务
 - TCP Socket 局域网文件传输
+
+## 支持作者
+
+如果这个 App 对你有帮助，欢迎打赏支持作者继续开发 ☕
+
+| 微信 | 支付宝 |
+|:---:|:---:|
+| ![微信收款码](docs/taofan_weixin.jpg) | ![支付宝收款码](docs/taofan_zhifubao.jpg) |
+
 ## 下载
 
 前往 [Releases 页面](https://gitcode.com/fr9527/AudioRecorder/releases) 下载最新版本的 hap 包。

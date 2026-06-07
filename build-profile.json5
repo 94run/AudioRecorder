@@ -7,11 +7,24 @@
         "material": {
           "certpath": "C:\\Users\\aflyf\\.ohos\\config\\default_AudioRecorder_SLNQXPgb3aC418t-Gvp7w_vslh1L-iMEwdrbp0sZ6j4=.cer",
           "keyAlias": "debugKey",
-          "keyPassword": "0000001B071A07CB554D4A70A8D1FE286BF6B11F58583FAD02B81E057F7E6F630956861D9B2506E93F14C9",
+          "keyPassword": "0000001B674B433AE8BACB1429F4E38FDB2343868ED8C074403E49CA00ED0165CC688CD713E58D15685547",
           "profile": "C:\\Users\\aflyf\\.ohos\\config\\default_AudioRecorder_SLNQXPgb3aC418t-Gvp7w_vslh1L-iMEwdrbp0sZ6j4=.p7b",
           "signAlg": "SHA256withECDSA",
           "storeFile": "C:\\Users\\aflyf\\.ohos\\config\\default_AudioRecorder_SLNQXPgb3aC418t-Gvp7w_vslh1L-iMEwdrbp0sZ6j4=.p12",
-          "storePassword": "0000001B658B05E3F3BC2DF0BEF5E4DC5FF7C2541E3ABFA8F66AF95B43D651BE0B761F7A3BD8C6070BF551"
+          "storePassword": "0000001BFD77F4420C407D6BF0FFA9FE19649EE976200CB7D05E76F8855B081B6B413526AAF3F63CA9D2C0"
+        }
+      },
+      {
+        "name": "audiorecorder",
+        "type": "HarmonyOS",
+        "material": {
+          "storeFile": "D:/Downloads/录音机密钥/audiorecorder.p12",
+          "storePassword": "000000199B77E9924E90782F763AC815B2522DBC51C0A3CBE7E791F937F06F4DDB5C76297F37EA30E1",
+          "keyAlias": "audiorecorder",
+          "keyPassword": "00000019C062429B8601E31784025CB88FAAF511F9712699A9703F789B7F57D649DCAA62F695C50E89",
+          "signAlg": "SHA256withECDSA",
+          "profile": "D:/Downloads/录音机密钥/audiorecorderRelease.p7b",
+          "certpath": "D:/Downloads/录音机密钥/audiorecorder.cer"
         }
       }
     ],

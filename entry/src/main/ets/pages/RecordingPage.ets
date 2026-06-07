@@ -3,6 +3,7 @@ import { AudioWaveform } from '../components/AudioWaveform';
 import { AudioRecorderManager } from '../utils/AudioRecorderManager';
 import { PreferencesManager } from '../utils/PreferencesManager';
 import { DeviceUtils } from '../utils/DeviceUtils';
+import { WindowManager } from '../utils/WindowManager';
 import type { Recording } from '../data/models';
 
 @Entry
@@ -34,9 +35,26 @@ struct RecordingPage {
   }
 
   aboutToDisappear() {
+    // 清除回调，避免组件销毁后仍被 AudioRecorderManager 调用
+    AudioRecorderManager.setOnDurationUpdate(null);
+    AudioRecorderManager.setOnVolumeUpdate(null);
+  }
+
+  onBackPress(): boolean {
     if (this.isRecordingActive && !this.isPaused) {
-      AudioRecorderManager.pauseRecording();
+      // 正在录音：最小化应用，录音在后台继续
+      const mainWindow = WindowManager.getMainWindow();
+      if (mainWindow) {
+        mainWindow.minimize();
+      }
+      return true;
+    } else if (this.isRecordingActive && this.isPaused) {
+      // 录音暂停：结束录音并保存，导航到列表页
+      this.stopRecording();
+      return true;
     }
+    // 未在录音：使用默认返回逻辑
+    return false;
   }
 
   updateDuration() {
